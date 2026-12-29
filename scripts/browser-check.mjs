@@ -33,7 +33,7 @@ try {
   const navigation = await readFile(resolve(root, 'sitemap.xml'), 'utf8');
   const routes = [...navigation.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([,url]) => new URL(url).pathname);
   const slugs = routes.filter(path => /^\/projects\/[^/]+\/$/.test(path));
-  assert.ok(slugs.length === 13);
+  assert.ok(slugs.length === 14);
   assert.equal(new Set(routes).size, (slugs.length + 6) * 2);
   const captures = { '/': 'home', '/zh/': 'home-zh', '/zh/projects/': 'projects-zh',
     '/zh/projects/framecue-studio/': 'framecue-zh', '/zh/projects/quantlab/': 'quantlab-zh', '/projects/job-gap-agent/': 'job',
@@ -129,6 +129,9 @@ try {
   await desktop.goto(base+'/zh/projects/framecue-studio/');
   assert.equal(await desktop.locator('video,iframe,a[href*="/releases/"],a[href*=".mp4"],.screenshot').count(), 0);
   assert.match(await desktop.locator('.finding').innerText(),/5,517/);
+  await desktop.goto(base+'/zh/projects/pytest-rollcall/');
+  assert.equal(await desktop.locator('.article-head a.btn.filled').getAttribute('href'),'https://zfen0061-lang.github.io/pytest-rollcall/#zh');
+  assert.match(await desktop.locator('.finding').innerText(),/52 和 134/);
   console.log(routes.length+' bilingual pages, '+slugs.length+' projects and '+privateCases.size+' private cases verified.');
   for (const link of localLinks) {
     const {pathname,hash} = new URL(link);

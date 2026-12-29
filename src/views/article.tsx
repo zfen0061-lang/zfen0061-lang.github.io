@@ -29,6 +29,7 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
   const next = projects[(position+1) % projects.length];
   const base = local(lang,'/projects/');
   const url = repoUrl(p);
+  const demoHref = p.demo && p.demo[1] + (zh && slug === 'pytest-rollcall' ? '#zh' : '');
   const locked = p.access === 'private';
   const image = p.screenshot;
   const example = slug === 'quantlab' ? <LedgerExample lang={lang}/> :
@@ -46,7 +47,7 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
         <p className="lead">{say(lang,p.lead)}</p>
         <TechList items={p.stack}/>
         <div className="actions">
-          {p.demo && <a className="btn filled" href={p.demo[1]} target="_blank" rel="noopener noreferrer"><CirclePlay/>{say(lang,p.demo[0])}<ArrowUpRight/></a>}
+          {p.demo && <a className="btn filled" href={demoHref} target="_blank" rel="noopener noreferrer"><CirclePlay/>{say(lang,p.demo[0])}<ArrowUpRight/></a>}
           {locked ? <a className="btn filled" href={example?'#example':'#case'}>{example ? (zh?'体验交互示例':'Try an example') : (zh?'阅读技术介绍':'Read case study')}<ArrowRight/></a> :
             <a className={p.demo ? 'btn' : 'btn filled'} href={url}>{zh?'查看源码':'View source'}<ArrowUpRight/></a>}
           {locked && <a href="#repository" className="text-link"><LockKeyhole/>{zh?'仓库地址':'Repository details'}</a>}

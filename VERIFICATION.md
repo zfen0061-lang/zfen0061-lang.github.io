@@ -15,7 +15,7 @@ The browser check walks the sitemap, resolves local links and fragments, decodes
 
 ## What the browser test exercises
 
-- All 13 case studies linked directly from each homepage and six measurable engineering highlights.
+- All 14 case studies linked directly from each homepage and six measurable engineering highlights.
 - Star counts attributed to upstream repositories, linked pull requests and a separate merged filter.
 - Public reading paths for all eight private case studies, with the repository address separated from the primary action. The FrameCue case contains no video, embedded player, release link or screenshot.
 - English and Chinese navigation, deep links, combined filters, search, empty results, reset, keyboard dismissal, a persisted theme and reduced motion.

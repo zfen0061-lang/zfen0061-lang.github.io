@@ -20,6 +20,8 @@ export function About({lang}: Localized) {
       text:zh?'用追加式 JSONB 修订保存分镜，渲染任务绑定具体版本，行锁保护并发更新。对每句配音做时长检查，超时能定位回原稿。':'Append-only JSONB revisions bind each render to a specific cut. Row locks protect updates and sentence-level timing identifies narration that needs editing.'},
     {title:zh?'调度与流式服务':'Scheduling & streaming', stack:'Go · WebAssembly · HTTP · SSE', slug:'queueweave-llm',
       text:zh?'把相同请求交给不同调度策略，比较响应达标数、拒绝数与长尾等待。另用本机流式服务验证取消和慢客户端行为。':'I compare first-output deadlines, rejections and tail latency using identical arrival sequences. Separate streaming checks cover cancellation and slow readers.'},
+    {title:zh?'开发工具与测试验证':'Developer tools & test evidence', stack:'Python · pytest · pytest-xdist · HTML · JSON', slug:'pytest-rollcall',
+      text:zh?'用完整用例 ID 区分重复、漏跑与跳过，跟踪源码与环境变化。补跑后，在两个真实包上把每项结果和一次独立全量执行对照。':'I reconcile test selections by exact node ID and track changes to measured files. I checked each result against fresh full runs on two Python packages.'},
     {title:zh?'后端可靠性':'Backend reliability', stack:'FastAPI · SQLAlchemy Core · React · TypeScript', slug:'certificate-admin-console',
       text:zh?'模拟响应丢失、并发重试和进程重启，检查证书和审计只写入一次。在导出 10 万行数据期间验证其他查询仍可完成。':'I replay concurrent and delayed requests across restarts to check single issuance and audit behavior. I also test reads while exporting 100,000 rows.'},
     {title:zh?'数据一致性与端到端验证':'Data integrity & browser testing', stack:'PostgreSQL · Express 5 · TypeScript · Zod · Playwright', slug:'fitwise',
