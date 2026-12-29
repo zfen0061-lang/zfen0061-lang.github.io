@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ArrowUpRight, LockKeyhole, FolderGit2, CirclePlay } from 'lucide-react';
 import { Access, TechList } from '../components/projects';
+import { EvidenceExample, FilingExample, LedgerExample } from '../components/walkthroughs';
 import { CopyUrl } from '../components/copy';
 import { fields, projects, repoUrl } from '../projects';
 import { local, metadataFor, say, type Lang } from '../site';
@@ -29,6 +30,9 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
   const url = repoUrl(p);
   const locked = p.access === 'private';
   const image = p.screenshot;
+  const example = slug === 'quantlab' ? <LedgerExample lang={lang}/> :
+    slug === 'job-gap-agent' ? <EvidenceExample lang={lang}/> :
+    slug === 'knowledgeops-ai' ? <FilingExample lang={lang}/> : null;
   return <article className="article">
     <nav aria-label={zh?'项目路径':'Breadcrumb'} className="crumbs">
       <Link prefetch={false} href={base}><ArrowLeft/>{zh?'全部项目':'All projects'}</Link>
@@ -42,7 +46,7 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
         <TechList items={p.stack}/>
         <div className="actions">
           {p.demo && <a className="btn filled" href={p.demo[1]} target="_blank" rel="noopener noreferrer"><CirclePlay/>{say(lang,p.demo[0])}<ArrowUpRight/></a>}
-          {locked ? <a className="btn filled" href="#case">{zh?'阅读技术介绍':'Read case study'}<ArrowRight/></a> :
+          {locked ? <a className="btn filled" href={example?'#example':'#case'}>{example ? (zh?'体验交互示例':'Try an example') : (zh?'阅读技术介绍':'Read case study')}<ArrowRight/></a> :
             <a className={p.demo ? 'btn' : 'btn filled'} href={url}>{zh?'查看源码':'View source'}<ArrowUpRight/></a>}
           {locked && <a href="#repository" className="text-link"><LockKeyhole/>{zh?'仓库地址':'Repository details'}</a>}
         </div>
@@ -56,6 +60,7 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
         slug==='polo-copytrade' ? (zh?'订单生命周期':'Order lifecycle') : (zh?'工作流程':'How it works')}</h2>
       <ol>{p.flow.map((step,i)=><li key={step[0]}><span className="mono">0{i+1}</span>{say(lang,step)}{i+1<p.flow.length && <ArrowRight/>}</li>)}</ol>
     </section>
+    {example}
     <div className="reading-grid">
       <aside className="finding">
         <p className="eyebrow">{slug==='polaris-quant-ai' ? (zh?'当前进度':'Current stage') : (zh?'项目观察':'Field note')}</p>
