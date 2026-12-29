@@ -2,7 +2,7 @@
 
 ## Illustrations
 
-The terminal character, the Polo mark and the 14 project covers are original SVG illustrations drawn for the portfolio. Project covers are conceptual illustrations. They contain no project data or source. The social card reuses the terminal character.
+The terminal character, the Polo mark and the 13 project covers are original SVG illustrations drawn for the portfolio. Project covers are conceptual illustrations. They contain no project data or source. The social card reuses the terminal character.
 
 Manrope and IBM Plex Mono are packaged by Fontsource and served from this site. See the licenses for [Manrope](https://github.com/sharanda/manrope) and [IBM Plex](https://github.com/IBM/plex). Interface icons are from [Lucide](https://lucide.dev/license). The GitHub mark identifies links to GitHub.
 

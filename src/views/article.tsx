@@ -24,6 +24,7 @@ export function projectMetadata(lang: Lang, slug: string) {
 export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
   const zh = lang === 'zh';
   const p = findProject(slug);
+  const [name, subtitle] = say(lang, p.title).split(' · ');
   const position = projects.indexOf(p);
   const next = projects[(position+1) % projects.length];
   const base = local(lang,'/projects/');
@@ -41,7 +42,7 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
     <header className="article-head">
       <div>
         <div className="status-line"><Access project={p} lang={lang}/><span>{say(lang,p.stage)}</span></div>
-        <h1>{say(lang,p.title)}</h1>
+        <h1>{name}{subtitle && <span className="project-subtitle"> {subtitle}</span>}</h1>
         <p className="lead">{say(lang,p.lead)}</p>
         <TechList items={p.stack}/>
         <div className="actions">
@@ -56,14 +57,13 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
       </div>
     </header>
     <section id="case" className="workflow">
-      <h2>{slug==='polaris-quant-ai' ? (zh?'规划中的流程':'Planned workflow') :
-        slug==='polo-copytrade' ? (zh?'订单生命周期':'Order lifecycle') : (zh?'工作流程':'How it works')}</h2>
+      <h2>{slug==='polo-copytrade' ? (zh?'订单生命周期':'Order lifecycle') : (zh?'工作流程':'How it works')}</h2>
       <ol>{p.flow.map((step,i)=><li key={step[0]}><span className="mono">0{i+1}</span>{say(lang,step)}{i+1<p.flow.length && <ArrowRight/>}</li>)}</ol>
     </section>
     {example}
     <div className="reading-grid">
       <aside className="finding">
-        <p className="eyebrow">{slug==='polaris-quant-ai' ? (zh?'当前进度':'Current stage') : (zh?'项目观察':'Field note')}</p>
+        <p className="eyebrow">{zh?'项目观察':'Field note'}</p>
         <p>{say(lang,p.finding)}</p>
       </aside>
       <div className="chapters">{p.sections.map(([title,body])=><section key={title[0]}><h2>{say(lang,title)}</h2><p>{say(lang,body)}</p></section>)}</div>
