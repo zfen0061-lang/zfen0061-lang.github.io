@@ -1,0 +1,43 @@
+.crumbs { gap:13px; flex-wrap:wrap; padding:36px 0 0; color:var(--muted); font-size:14px; font-weight:670 }
+.crumbs a,.article-nav a { gap:9px }
+.crumbs a:hover,.article-nav a:hover { color:var(--blue) }
+.article-head { display:grid; grid-template-columns:1.12fr 1fr; align-items:center; gap:56px; padding:49px 0 clamp(48px,6.8vw,94px) }
+.article-head > div,.chapters,.repo-panel > div { min-width:0 }
+.status-line { gap:12px; flex-wrap:wrap; color:var(--muted); font-size:14px }
+.article-head h1 { font-size:clamp(42px,4.6vw,64px); margin:21px 0 19px; line-height:1.11 }
+.article-head .lead { font-size:clamp(17px,1.38vw,19px) }
+.article-head .tech { margin:23px 0 30px }
+.article-head .tech li { font-size:12px }
+.article-head .actions { gap:18px }
+.article-art { overflow:hidden; border-radius:22px; box-shadow:0 10px 0 var(--soft); border:1px solid var(--line) }
+.article-art img { width:100% }
+.workflow { padding-block:37px; border-block:1px solid var(--line) }
+.workflow h2,.repo-panel h2 { font-size:22px; letter-spacing:-.025em; line-height:1.42 }
+.workflow ol { display:flex; gap:19px; margin-top:22px }
+.workflow li { gap:12px; flex:1; line-height:1.5; font-size:15px; font-weight:730 }
+.workflow li:last-child { flex:.86 }
+.workflow .mono { color:var(--blue); font-size:13px; padding:7px 10px; background:var(--blue-tint); border-radius:9px }
+.workflow .lucide { margin-left:auto; color:var(--muted) }
+.reading-grid { display:grid; grid-template-columns:1fr 2.23fr; gap:clamp(42px,8vw,125px); align-items:start; padding-block:clamp(49px,6vw,84px) }
+.finding { background:var(--blue-tint); padding:26px; border-radius:17px; position:sticky; top:111px }
+.finding p:last-child { font-size:16px; line-height:1.8; font-weight:660; color:var(--ink) }
+.chapters { max-width:700px }
+.chapters h2 { font-size:clamp(26px,2.45vw,34px); line-height:1.24; letter-spacing:-.035em; text-wrap:pretty }
+.chapters section + section { margin-top:41px }
+.chapters p { font-size:17px; margin-top:14px }
+.screenshot { margin-bottom:62px; background:var(--soft); border:1px solid var(--line); border-radius:var(--round); padding:clamp(12px,3vw,38px); text-align:center }
+.screenshot img { border-radius:10px; box-shadow:0 2px 14px #12203b1a; margin:auto }
+.screenshot figcaption { font-size:14px; color:var(--muted); margin-top:18px }
+.repo-panel { align-items:flex-start; justify-content:space-between; gap:24px; border-radius:var(--round); padding:clamp(21px,3vw,38px); border:1px solid var(--line); background:var(--card) }
+.repo-panel h2 { gap:10px }
+.repo-panel h2 .lucide { color:var(--blue); width:23px; height:23px }
+.repo-panel p { margin-top:13px; font-size:15px; max-width:710px; line-height:1.8 }
+.repo-address { color:var(--blue); display:inline-block; max-width:100%; margin-top:16px; font:500 14px/1.7 var(--mono); overflow-wrap:anywhere }
+.repo-address svg { margin-left:5px }
+.repo-panel .links { margin-top:13px }
+.copy { flex-shrink:0; max-width:100% }
+.copy input { display:block; margin-top:12px; padding:9px; border:1px solid var(--line); border-radius:9px; width:160px; font-size:14px }
+.article-nav { margin-top:43px; justify-content:space-between; gap:24px; font-size:15px; font-weight:740 }
+.article-nav a:last-child { text-align:right; color:var(--blue) }
+.article-nav a:first-child { flex-shrink:0 }
+.article-nav a:last-child:hover { text-decoration:underline; text-underline-offset:5px }
