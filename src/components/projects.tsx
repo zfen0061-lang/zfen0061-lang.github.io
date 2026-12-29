@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, ArrowUpRight, GitMerge, GitPullRequest, LockKeyhole, FolderGit2 } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, GitMerge, GitPullRequest, LockKeyhole, FolderGit2, Star } from 'lucide-react';
 import { fields, type Project } from '../projects';
-import { pull, type Contribution } from '../contributions';
+import { observedOn, pull, type Contribution } from '../contributions';
 import { local, say, type Lang } from '../site';
 
 export function Intro({label, title, children}: {label: string; title: string; children: ReactNode}) {
@@ -50,21 +50,29 @@ export function ProjectCard({project: p, lang, featured = false}: {project: Proj
       <div className="card-meta">{say(lang, fields[p.field])}<span>·</span>{say(lang, p.stage)}</div>
       <Heading><Link className="card-link" prefetch={false} href={local(lang, '/projects/' + p.slug + '/')}>{say(lang, p.title)}<ArrowUpRight aria-hidden="true"/></Link></Heading>
       <p>{say(lang, p.summary)}</p>
+      <div className="card-metric"><strong>{p.metric[0]}</strong> <span>{say(lang,p.metric[1])}</span></div>
       <TechList items={p.stack.slice(0, 3)}/>
     </div>
   </article>;
 }
 
 export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
-  return <ul className="pr-list">{items.map(p => <li key={p.repo + p.number} className="pr">
-    <a href={pull(p)} aria-label={p.project + ' #' + p.number + ' · ' + say(lang,p.change)}>
-      <span className="pr-name"><b>{p.project}</b><span className="mono">#{p.number}</span></span>
-      <span className="pr-desc">{say(lang,p.change)}</span>
-      <span className={p.merged ? 'pr-status merged' : 'pr-status'}>
-        {p.merged ? <GitMerge/> : <GitPullRequest/>}
-        {p.merged ? (lang === 'zh' ? '已合并' : 'Merged') : (lang === 'zh' ? '已提交' : 'Submitted')}
-      </span>
-      <ArrowUpRight aria-hidden="true" className="pr-arrow"/>
-    </a>
-  </li>)}</ul>;
+  const zh = lang === 'zh';
+  return <>
+    <ul className="pr-list">{items.map(p => <li key={p.repo + p.number} className="pr">
+      <a href={pull(p)}>
+        <span className="pr-name"><b>{p.project}</b><span className="mono">#{p.number}</span>
+          <span className="star-count mono"><Star aria-hidden="true"/>{p.stars.toLocaleString('en-US')} {zh?'星':'stars'}</span>
+        </span>
+        <span className="pr-desc">{say(lang,p.change)}</span>
+        <span className={p.merged ? 'pr-status merged' : 'pr-status'}>
+          {p.merged ? <GitMerge aria-hidden="true"/> : <GitPullRequest aria-hidden="true"/>}
+          {p.merged ? (zh?'已合并':'Merged') : (zh?'未合并':'Open PR')}
+        </span>
+        <ArrowUpRight aria-hidden="true" className="pr-arrow"/>
+      </a>
+    </li>)}</ul>
+    <p className="star-context">{zh?'星数属于对应的上游仓库。星数和 PR 状态记录于 ':'Stars belong to the upstream repositories. Star counts and PR status recorded on '}
+      <time dateTime={observedOn}>{observedOn}</time>{zh?'，点开各行查看最新进展。':'. Follow each link for live activity.'}</p>
+  </>;
 }

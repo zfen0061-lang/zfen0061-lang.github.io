@@ -2,7 +2,7 @@
 
 [English](https://zfen0061-lang.github.io/) · [中文](https://zfen0061-lang.github.io/zh/) · [Project index](https://zfen0061-lang.github.io/projects/) · [Upstream work](https://zfen0061-lang.github.io/open-source/) · [Interactive notes](https://zfen0061-lang.github.io/engineering/)
 
-This Next.js and TypeScript site exports 40 English and Chinese pages for GitHub Pages. It includes 14 project case studies in each language, a searchable contribution index and six interactive examples. The illustrations, fonts and portfolio scripts are served locally.
+This Next.js and TypeScript site exports 38 English and Chinese pages for GitHub Pages. It includes 13 project case studies in each language, a searchable contribution index and six interactive examples. The illustrations, fonts and portfolio scripts are served locally.
 
 ## Run locally
 
@@ -28,7 +28,7 @@ An existing Chrome installation can be used by setting `POLO_BROWSER_CHANNEL=chr
 ## Where the content lives
 
 - [Projects](src/projects.ts) pairs each English case with its Chinese translation, access status, stack, workflow, limitations and repository URL. Add a matching illustration under `public/illustrations/`.
-- [Upstream contributions](src/contributions.ts) records submitted patches. Confirm the merge in the upstream repository before changing a status. The original PR remains the live record.
+- [Upstream contributions](src/contributions.ts) records submitted patches and a dated snapshot of upstream stars. Update the date and all counts together. Confirm the merge in the upstream repository before changing a status. The original PR remains the live record.
 - [Project walkthroughs](src/components/walkthroughs.tsx) use small fictional examples. [Engineering notes](src/views/engineering.tsx) link the interactive explanations to their public evidence.
 - [Routes](src/app) share views and use separate root layouts for the document language. [The sitemap](src/app/sitemap.ts) generates paired URLs. The default language is English, with Chinese available under `/zh/`.
 
