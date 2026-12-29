@@ -215,6 +215,8 @@ try {
   await desktop.waitForURL(url=>url.pathname==='/zh/projects/'&&url.searchParams.get('q')==='queue');
   await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===1);
   await desktop.goto(base+'/open-source/');
+  assert.equal(await desktop.locator('.report-callout a').getAttribute('href'),'https://github.com/agentscope-ai/QwenPaw/issues/9554');
+  assert.deepEqual(await desktop.locator('.report-callout tbody td').allTextContents(),['1','0','0']);
   const submissions = await desktop.locator('.pr').count();
   assert.ok(submissions>=24);
   assert.equal(await desktop.locator('.star-count').count(),submissions);

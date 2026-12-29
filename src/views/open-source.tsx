@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, GitMerge } from 'lucide-react';
 import { Intro } from '../components/projects';
 import { ContributionBrowser } from '../components/filters';
-import { contributions, pull } from '../contributions';
+import { contributions, observedOn, pull } from '../contributions';
 import { github, local, submissions } from '../site';
 import type { Localized } from './info';
 
@@ -13,7 +13,7 @@ export function OpenSource({lang}: Localized) {
   const merged = contributions.find(c=>c.repo==='matraic/m3e')!;
   return <>
     <Intro label={zh?'公开的上游工作':'Upstream work'} title={zh?'开源贡献':'Open source'}>
-      <p>{zh ? '这里收录了我向开源项目提交的 ' + count + ' 个公开 PR，其中 ' + mergedCount + ' 个已合并。这里记录了每个改动解决的问题，以及对应的代码和评审讨论。' : 'A selection of ' + count + ' public pull requests to other projects, with ' + mergedCount + ' merged so far. Each entry links the problem to the proposed change and the review.'}</p>
+      <p>{zh ? '这里收录了我向开源项目提交的 ' + count + ' 个公开 PR，其中 ' + mergedCount + ' 个已合并。点开记录可以查看问题背景、代码差异与评审讨论。' : 'I’ve documented ' + count + ' public pull requests here, with ' + mergedCount + ' merged so far. Each entry links the problem to the proposed change and the review.'}</p>
     </Intro>
     <section className="merge-feature">
       <div className="merge-copy">
@@ -30,6 +30,23 @@ export function OpenSource({lang}: Localized) {
         <div className="keyboard-demo"><kbd>Tab</kbd><span>→</span><kbd>PgDn</kbd></div>
         <div className="sample-dialog"><i/><i/><i/><i/><i/><i/><i/><div/></div>
       </div>
+    </section>
+    <section className="report-callout" id="notification-report">
+      <div>
+        <p className="eyebrow">{zh?'问题复现 · 已提交 Issue':'Bug report · Filed upstream'}</p>
+        <h2>{zh?'只多一条记录，为什么通知就送不到了？':'How can one more record silence a notification?'}</h2>
+        <p>{zh?'我在 QwenPaw 提交了一组离线对照。排在有效通知之前的失效记录从 499 条增至 500 条后，连续三轮都没有发出这条通知。调度器只查看最新的 500 条记录，较早的有效任务始终进不了候选列表。':'My report compares two offline runs of the QwenPaw notification scheduler. When the number of newer records for missing chats rose from 499 to 500, the valid task fell outside the lookup window. It still had no delivery after three passes.'}</p>
+        <p className="report-scope">{zh?'记录由 AI 编程助手使用合成数据复现，尚未独立复核。本条按问题报告列出。':'An AI coding assistant ran the synthetic reproduction. Independent verification is pending.'}</p>
+        <div className="links">
+          <a href="https://github.com/agentscope-ai/QwenPaw/issues/9554">QwenPaw #9554<ArrowUpRight/></a>
+          <span className="mono">★ 38,829 {zh?'上游星标':'upstream stars'} · <time dateTime={observedOn}>{observedOn}</time></span>
+        </div>
+      </div>
+      <table>
+        <caption>{zh?'三轮检查后的结果':'After three passes'}</caption>
+        <thead><tr><th scope="col">{zh?'失效记录':'Missing-chat records'}</th><th scope="col">{zh?'成功送达':'Deliveries'}</th></tr></thead>
+        <tbody>{[[499,1],[500,0],[1999,0]].map(([size,sent])=><tr key={size}><th scope="row">{size.toLocaleString('en-US')}</th><td>{sent}</td></tr>)}</tbody>
+      </table>
     </section>
     <div className="section-head" id="patches"><h2>{zh?'贡献索引':'Patch index'}</h2>
       <a className="text-link" href={submissions}>{zh?'最新 PR':'Latest on GitHub'}<ArrowUpRight/></a></div>
