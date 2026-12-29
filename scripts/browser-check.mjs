@@ -198,7 +198,9 @@ try {
   assert.ok(submissions>=24);
   assert.equal(await desktop.locator('.star-count').count(),submissions);
   assert.ok((await desktop.locator('.star-count').allTextContents()).every(t=>/^[\d,]+ stars$/.test(t)));
-  assert.equal(await desktop.locator('.pr a[href="https://github.com/raine/workmux/pull/411"]').count(),1);
+  const upstreamLinks = await desktop.locator('.pr a').evaluateAll(nodes => nodes.map(a=>a.href));
+  assert.equal(new Set(upstreamLinks).size, submissions);
+  assert.ok(upstreamLinks.every(link=>/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+$/.test(link)));
   assert.match(await desktop.locator('.star-context').innerText(),/upstream repositories/);
   await desktop.getByRole('button',{name:'Merged',exact:true}).click();
   assert.ok((await desktop.locator('.pr-list').innerText()).includes('#222'));

@@ -13,7 +13,7 @@ export function OpenSource({lang}: Localized) {
   const merged = contributions.find(c=>c.repo==='matraic/m3e')!;
   return <>
     <Intro label={zh?'公开的上游工作':'Upstream work'} title={zh?'开源贡献':'Open source'}>
-      <p>{zh ? '我向开源项目提交了 ' + count + ' 个公开 PR，其中 ' + mergedCount + ' 个已合并。这里记录了每个改动解决的问题，以及对应的代码和评审讨论。' : 'I’ve submitted ' + count + ' public pull requests to other projects, with ' + mergedCount + ' merged so far. Each entry links the problem to the proposed change and the review.'}</p>
+      <p>{zh ? '这里收录了我向开源项目提交的 ' + count + ' 个公开 PR，其中 ' + mergedCount + ' 个已合并。这里记录了每个改动解决的问题，以及对应的代码和评审讨论。' : 'A selection of ' + count + ' public pull requests to other projects, with ' + mergedCount + ' merged so far. Each entry links the problem to the proposed change and the review.'}</p>
     </Intro>
     <section className="merge-feature">
       <div className="merge-copy">
