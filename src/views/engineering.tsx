@@ -41,7 +41,7 @@ export function Engineering({lang}: Localized) {
     </article>
     <article className="note" id="retries">
       <div>
-        <p className="eyebrow">03 / FastAPI × SQLite</p>
+        <p className="eyebrow">03 / FastAPI × SQLAlchemy</p>
         <h2>{zh?'四个请求同时到达，应该写几次？':'Four requests arrive together. How many writes?'}</h2>
         <p>{zh?'四次请求都来自同一租户、同一课程，使用相同的幂等键。签发事务保存结果，后续重试和重启后的回放都拿到同一响应。最终只有一张证书和一条签发审计。':'All four requests carry the same tenant, course and idempotency key. The issuance transaction saves the result. Later retries, including a replay after restarting the app, receive the same response. One certificate and one audit entry remain.'}</p>
         <p>{zh?'如果重复使用这个键，却换了另一门课程，系统会拒绝并返回 HTTP 409。再重试原课程，首次操作的结果仍然存在。':'Changing the course while reusing the key returns HTTP 409. Retrying the original operation still retrieves its first result.'}</p>

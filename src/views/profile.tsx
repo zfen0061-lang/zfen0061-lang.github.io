@@ -8,18 +8,26 @@ import type { Localized } from './info';
 export function About({lang}: Localized) {
   const zh = lang === 'zh';
   const entries = [
-    {title: zh?'检索与评测':'Retrieval & evaluation', stack:'Python · Chroma · MySQL · FAISS', slug:'knowledgeops-ai',
-      text:zh?'从带引用的财报问答，到小样本离线评测。我会检查每个问题需要的材料是否都能找到。':'I test whether a search result includes all the sources needed to answer a question, from financial filings to a small offline benchmark.'},
-    {title: zh?'应用工作流':'Application workflows',stack:'Flask · LangGraph · Pydantic · SQLite',slug:'job-gap-agent',
-      text:zh?'将岗位原文、候选人经历和改写建议分开，保留人能复查和拒绝的步骤。':'For a résumé assistant, I keep requirements, confirmed experience and suggested edits separate so the applicant can review each change.'},
-    {title: zh?'调度与流式服务':'Scheduling & streaming', stack:'Go · WebAssembly · HTTP · SSE', slug:'queueweave-llm',
-      text:zh?'把相同请求放进不同的队列策略里。比较响应达标数、拒绝数和长尾等待，再单独验证流式服务的取消和背压。':'I compare first-output deadlines, rejections and tail latency on identical arrival sequences. Separate streaming checks cover cancellation and slow readers.'},
-    {title: zh?'后端可靠性':'Backend reliability', stack:'FastAPI · Spring Boot · Express · SQL',slug:'certificate-admin-console',
-      text:zh?'我喜欢复现“响应丢了怎么办”。从幂等签发和乐观并发控制，到不同租户的数据隔离。':'I like testing what happens when a response is lost. That leads to idempotency keys, revision checks and isolation between tenants.'},
-    {title: zh?'界面与验证':'Interfaces & testing', stack:'TypeScript · React · Vue · Playwright',slug:'fitwise',
-      text:zh?'键盘能否操作、手机上会不会溢出、刷新还能否继续，这些问题可以写成浏览器测试。':'I use browser tests to check keyboard access, narrow screens and the ability to resume a partially completed form after a refresh.'},
-    {title: zh?'音视频与渲染':'Media & rendering',stack:'Canvas · FFmpeg · JavaScript · Node.js',slug:'framecue-studio',
-      text:zh?'短视频工作台和策略游戏都要把时间轴与界面分开。用户应该可以回到某一镜，或在相同规则下重放一场战斗。':'A video editor and a strategy game both need a timeline that survives a change of view. I keep the underlying model separate from rendering.'},
+    {title:zh?'量化研究与验证':'Quantitative research', stack:'Python · DuckDB · Parquet · NumPy · LightGBM · Optuna', slug:'quantlab',
+      text:zh?'把自然语言研究假设拆解为可执行条件，按时点截断训练样本。再改变未来标签、重新训练，检查当时的判断是否被影响。':'I compile research hypotheses into rules, limit each training window to available outcomes and rerun experiments with unseen labels changed.'},
+    {title:zh?'财报 RAG 与数据迁移':'Financial RAG & migration', stack:'MySQL 8.4 · Chroma · LlamaIndex · FastEmbed · SQLAlchemy · Alembic', slug:'knowledgeops-ai',
+      text:zh?'结合全文和向量检索，用倒数排名融合与可选重排定位出处。两轮迁移逐条核对索引关系、文本块与财务事实，复用已有向量。':'I combine full-text and vector retrieval with reciprocal rank fusion and optional reranking. I reconciled index relationships, chunks and facts through two database migrations.'},
+    {title:zh?'自动剪辑与媒体处理':'Automated editing & media', stack:'Flask · JavaScript · FFmpeg · ffprobe · Pillow', slug:'framecue-studio',
+      text:zh?'从创作需求和 1–10 张照片生成可修改分镜，或根据阅读量切分原稿。字幕、混音和封面跟随同一稿件，方便继续编辑与导出。':'I turn a brief and photos into an editable shot sequence. Captions, the audio mix, the cover and the exported video share one script.'},
+    {title:zh?'智能体与招聘工作流':'Agent workflows', stack:'LangGraph · Pydantic · Playwright · Chrome Extension · DeepSeek · Qwen', slug:'job-gap-agent',
+      text:zh?'工作流支持检查点恢复和输入指纹校验，岗位匹配保留证据。桌面投递助手将平台登录、岗位选择和沟通确认留给求职者。':'Checkpoints and input fingerprints let the workflow resume with the right résumé. Candidates can inspect the evidence, select roles and confirm outreach.'},
+    {title:zh?'版本控制与异步渲染':'Revision control & rendering', stack:'FastAPI · PostgreSQL 17 · JSONB · React 19 · Qwen3-4B · Kokoro', slug:'frameflow-studio',
+      text:zh?'用追加式 JSONB 修订保存分镜，渲染任务绑定具体版本，行锁保护并发更新。对每句配音做时长检查，超时能定位回原稿。':'Append-only JSONB revisions bind each render to a specific cut. Row locks protect updates and sentence-level timing identifies narration that needs editing.'},
+    {title:zh?'调度与流式服务':'Scheduling & streaming', stack:'Go · WebAssembly · HTTP · SSE', slug:'queueweave-llm',
+      text:zh?'把相同请求交给不同调度策略，比较响应达标数、拒绝数与长尾等待。另用本机流式服务验证取消和慢客户端行为。':'I compare first-output deadlines, rejections and tail latency using identical arrival sequences. Separate streaming checks cover cancellation and slow readers.'},
+    {title:zh?'开发工具与测试验证':'Developer tools & test evidence', stack:'Python · pytest · pytest-xdist · HTML · JSON', slug:'pytest-rollcall',
+      text:zh?'用完整用例 ID 区分重复、漏跑与跳过，跟踪源码与环境变化。补跑后，在两个真实包上把每项结果和一次独立全量执行对照。':'I reconcile test selections by exact node ID and track changes to measured files. I checked each result against fresh full runs on two Python packages.'},
+    {title:zh?'后端可靠性':'Backend reliability', stack:'FastAPI · SQLAlchemy Core · React · TypeScript', slug:'certificate-admin-console',
+      text:zh?'模拟响应丢失、并发重试和进程重启，检查证书和审计只写入一次。在导出 10 万行数据期间验证其他查询仍可完成。':'I replay concurrent and delayed requests across restarts to check single issuance and audit behavior. I also test reads while exporting 100,000 rows.'},
+    {title:zh?'数据一致性与端到端验证':'Data integrity & browser testing', stack:'PostgreSQL · Express 5 · TypeScript · Zod · Playwright', slug:'fitwise',
+      text:zh?'连接池、行锁与版本检查配合，避免旧标签页覆盖新数据。浏览器测试覆盖多步测评、刷新恢复、桌面和手机交互。':'I combine transaction-scoped row locks with version checks to protect edits across tabs. Browser tests cover navigation and recovery on desktop and mobile.'},
+    {title:zh?'电商订单与事务':'Commerce & transactions', stack:'Java · Spring Boot · JDBC · H2 · Vue 3', slug:'xiangye-platform',
+      text:zh?'验证最后一件商品的并发争抢、订单完整回滚和角色隔离，确保不同身份能操作的订单范围清楚可查。':'I test reservations for the final item, order rollback and role boundaries across customers, sellers and administrators.'},
   ];
   return <>
     <Intro label={zh?'关于我':'About me'} title={zh?'你好，我是 Polo':'Hi, I’m Polo'}>

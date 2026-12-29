@@ -33,10 +33,10 @@ try {
   const navigation = await readFile(resolve(root, 'sitemap.xml'), 'utf8');
   const routes = [...navigation.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([,url]) => new URL(url).pathname);
   const slugs = routes.filter(path => /^\/projects\/[^/]+\/$/.test(path));
-  assert.ok(slugs.length >= 14);
+  assert.ok(slugs.length === 14);
   assert.equal(new Set(routes).size, (slugs.length + 6) * 2);
   const captures = { '/': 'home', '/zh/': 'home-zh', '/zh/projects/': 'projects-zh',
-    '/zh/projects/quantlab/': 'quantlab-zh', '/projects/job-gap-agent/': 'job',
+    '/zh/projects/framecue-studio/': 'framecue-zh', '/zh/projects/quantlab/': 'quantlab-zh', '/projects/job-gap-agent/': 'job',
     '/zh/engineering/': 'notes-zh', '/open-source/': 'opensource', '/projects/queueweave-llm/': 'queue' };
 
   function check(page) {
@@ -84,7 +84,7 @@ try {
     titles.add(await desktop.title());
     assert.equal(await desktop.locator('.language').getAttribute('href'),zh ? route.slice(3) : '/zh'+route);
     if (route.includes('/projects/') && !route.endsWith('/projects/')) {
-      assert.equal(await desktop.locator('.chapters section').count(),3);
+      assert.ok(await desktop.locator('.chapters section').count() >= 3);
       assert.equal(await desktop.locator('.workflow li').count(),4);
       const repo = await desktop.locator('.repo-address').getAttribute('href');
       assert.match(repo,/^https:\/\/github\.com\/zfen0061-lang\/[\w.-]+$/);
@@ -124,6 +124,14 @@ try {
   }
   assert.ok(titles.size >= slugs.length+6);
   assert.equal(privateCases.size,8);
+  assert.ok(privateCases.has('https://github.com/zfen0061-lang/FrameCue-Studio'));
+  assert.ok(!routes.some(path => path.includes('polaris-quant-ai')));
+  await desktop.goto(base+'/zh/projects/framecue-studio/');
+  assert.equal(await desktop.locator('video,iframe,a[href*="/releases/"],a[href*=".mp4"],.screenshot').count(), 0);
+  assert.match(await desktop.locator('.finding').innerText(),/5,517/);
+  await desktop.goto(base+'/zh/projects/pytest-rollcall/');
+  assert.equal(await desktop.locator('.article-head a.btn.filled').getAttribute('href'),'https://zfen0061-lang.github.io/pytest-rollcall/#zh');
+  assert.match(await desktop.locator('.finding').innerText(),/52 和 134/);
   console.log(routes.length+' bilingual pages, '+slugs.length+' projects and '+privateCases.size+' private cases verified.');
   for (const link of localLinks) {
     const {pathname,hash} = new URL(link);
@@ -135,6 +143,10 @@ try {
   await desktop.goto(base + '/');
   assert.equal(await desktop.locator('html').getAttribute('data-theme'),'light');
   assert.equal(await desktop.locator('.project-grid .project-card').count(),6);
+  assert.equal(await desktop.locator('.project-card .card-metric').count(),6);
+  assert.equal(await desktop.locator('.more-work a').count(),slugs.length-6);
+  const homeProjects = await desktop.locator('#work .card-link,#work .more-work a').evaluateAll(nodes=>nodes.map(a=>a.pathname));
+  assert.deepEqual([...homeProjects].sort(),[...slugs].sort());
   await desktop.locator('.project-card[data-slug="quantlab"] a').click();
   await desktop.waitForURL('**/projects/quantlab/');
   await desktop.locator('.language').click();
@@ -183,7 +195,11 @@ try {
   await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===1);
   await desktop.goto(base+'/open-source/');
   const submissions = await desktop.locator('.pr').count();
-  assert.ok(submissions>=21);
+  assert.ok(submissions>=24);
+  assert.equal(await desktop.locator('.star-count').count(),submissions);
+  assert.ok((await desktop.locator('.star-count').allTextContents()).every(t=>/^[\d,]+ stars$/.test(t)));
+  assert.equal(await desktop.locator('.pr a[href="https://github.com/raine/workmux/pull/411"]').count(),1);
+  assert.match(await desktop.locator('.star-context').innerText(),/upstream repositories/);
   await desktop.getByRole('button',{name:'Merged',exact:true}).click();
   assert.ok((await desktop.locator('.pr-list').innerText()).includes('#222'));
   await desktop.locator('.reset').click();

@@ -8,10 +8,12 @@ import type { Localized } from './info';
 
 export function OpenSource({lang}: Localized) {
   const zh = lang === 'zh';
+  const count = contributions.length;
+  const mergedCount = contributions.filter(c => c.merged).length;
   const merged = contributions.find(c=>c.repo==='matraic/m3e')!;
   return <>
     <Intro label={zh?'公开的上游工作':'Upstream work'} title={zh?'开源贡献':'Open source'}>
-      <p>{zh ? '这些是我在其他项目中提交的改动。每项都链接到上游讨论、代码差异和评审记录。' : 'These are changes I proposed to projects maintained by other people. Each link goes to the original discussion, patch and review.'}</p>
+      <p>{zh ? '我向开源项目提交了 ' + count + ' 个公开 PR，其中 ' + mergedCount + ' 个已合并。这里记录了每个改动解决的问题，以及对应的代码和评审讨论。' : 'I’ve submitted ' + count + ' public pull requests to other projects, with ' + mergedCount + ' merged so far. Each entry links the problem to the proposed change and the review.'}</p>
     </Intro>
     <section className="merge-feature">
       <div className="merge-copy">
@@ -31,7 +33,7 @@ export function OpenSource({lang}: Localized) {
     </section>
     <div className="section-head" id="patches"><h2>{zh?'贡献索引':'Patch index'}</h2>
       <a className="text-link" href={submissions}>{zh?'最新 PR':'Latest on GitHub'}<ArrowUpRight/></a></div>
-    <p className="explain">{zh?'“已提交”表示已向上游提出改动。当前状态以对应的 GitHub PR 为准。部分实现和回归测试使用了 OpenAI Codex 辅助。':'“Submitted” records a proposal. Follow the PR for its current status. OpenAI Codex assisted with implementation and testing on several of these patches.'}</p>
+    <p className="explain">{zh?'可按领域或合并状态筛选，也可以搜索仓库名和 PR 编号。部分实现和回归测试使用了 OpenAI Codex 辅助。':'Filter by discipline or merged status, or search by repository and PR number. OpenAI Codex assisted with implementation and testing on several of these patches.'}</p>
     <ContributionBrowser lang={lang}/>
     <div className="under-grid"><a className="text-link" href={github+'#contributions'}>{zh?'GitHub 贡献日历':'GitHub activity'}<ArrowUpRight/></a>
       <Link prefetch={false} href={local(lang,'/engineering/')} className="text-link">{zh?'交互式技术笔记':'Interactive notes'}<ArrowRight/></Link>

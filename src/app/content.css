@@ -32,6 +32,10 @@
 .pr > a { display:grid; align-items:center; grid-template-columns:minmax(178px,1.05fr) 2.65fr 122px 22px; gap:25px; padding:24px 8px }
 .pr-name { font-size:17px; flex-wrap:wrap; gap:1px 10px; letter-spacing:-.02em; line-height:1.45; overflow-wrap:anywhere }
 .pr-name .mono { font-size:13px; color:var(--muted) }
+.pr-name .star-count { display:flex; align-items:center; flex-basis:100%; gap:5px; margin-top:3px; font-size:12px; color:var(--body); letter-spacing:0 }
+.star-count svg.lucide { fill:#ffca4e; stroke:#805010; width:14px; height:14px; stroke-width:1.7 }
+[data-theme="dark"] .star-count svg.lucide { stroke:#ffca4e }
+.star-context { color:var(--muted); font-size:13px; margin-top:15px; line-height:1.7 }
 .pr-desc { color:var(--body); font-size:15px; line-height:1.65 }
 html:lang(zh) .pr-desc { line-height:1.85 }
 .pr-status { gap:6px; color:var(--blue); background:var(--blue-tint); width:fit-content; border-radius:8px; padding:5px 10px; font-size:13px; font-weight:770 }
