@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, FileSearch, Save, MousePointerClick } from 'lucide-react';
-import { projects } from '../projects';
+import { CirclePlay, ArrowRight, ArrowUpRight, FileSearch, Save, MousePointerClick } from 'lucide-react';
+import { demoUrl, projects } from '../projects';
 import { contributions } from '../contributions';
 import { github, local, say } from '../site';
 import { Access, PRList, ProjectCard, SectionTitle } from '../components/projects';
@@ -14,6 +14,7 @@ export function Home({lang}: Localized) {
   const notes = local(lang,'/engineering/');
   const featured = ['quantlab', 'knowledgeops-ai', 'framecue-studio', 'job-gap-agent', 'frameflow-studio', 'queueweave-llm'];
   const highlights = featured.map(slug => projects.find(p => p.slug === slug)!);
+  const demos = projects.filter(p => p.sample && p.demo);
   const others = projects.filter(p => !featured.includes(p.slug));
   const read = projects.filter(p => p.access === 'private').length;
   return <>
@@ -26,6 +27,12 @@ export function Home({lang}: Localized) {
         <div className="actions">
           <Link prefetch={false} href={collection} className="btn filled">{zh ? '浏览项目' : 'Explore projects'}<ArrowRight/></Link>
           <Link prefetch={false} href={oss} className="btn">{zh ? '开源贡献' : 'Open source'}<ArrowUpRight/></Link>
+        </div>
+        <div className="quick-demos">
+          <span>{zh ? '直接试用' : 'Try in browser'}</span>
+          {demos.map(p => p.demo && <a key={p.slug} href={demoUrl(lang,p.demo)} target="_blank" rel="noopener noreferrer">
+            <CirclePlay aria-hidden="true"/>{p.title[0]}
+          </a>)}
         </div>
       </div>
       <div className="hero-art" aria-hidden="true">

@@ -2,7 +2,7 @@
 
 [English](https://zfen0061-lang.github.io/) · [中文](https://zfen0061-lang.github.io/zh/) · [Project index](https://zfen0061-lang.github.io/projects/) · [Upstream work](https://zfen0061-lang.github.io/open-source/) · [Interactive notes](https://zfen0061-lang.github.io/engineering/)
 
-This Next.js and TypeScript site exports 40 English and Chinese pages for GitHub Pages. It includes 14 project case studies in each language, a searchable contribution index and six interactive examples. The illustrations, fonts and portfolio scripts are served locally.
+This Next.js and TypeScript site exports 42 English and Chinese pages for GitHub Pages. It includes 15 project case studies in each language, a searchable contribution index and six interactive examples. The illustrations, fonts and portfolio scripts are served locally.
 
 ## Run locally
 

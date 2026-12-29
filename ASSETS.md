@@ -2,11 +2,13 @@
 
 ## Illustrations
 
-The terminal character, the Polo mark and the 14 project covers are original SVG illustrations drawn for the portfolio. Project covers are conceptual illustrations. They contain no project data or source. The social card reuses the terminal character.
+The terminal character, the Polo mark and the 15 project covers are original SVG illustrations drawn for the portfolio. Project covers are conceptual illustrations. They contain no project data or source. The social card reuses the terminal character.
 
 Manrope and IBM Plex Mono are packaged by Fontsource and served from this site. See the licenses for [Manrope](https://github.com/sharanda/manrope) and [IBM Plex](https://github.com/IBM/plex). Interface icons are from [Lucide](https://lucide.dev/license). The GitHub mark identifies links to GitHub.
 
 ## Screens and demos
+
+- **CSV KeyCheck** uses the two fictional [CSV files](https://github.com/zfen0061-lang/csv-keycheck/tree/main/samples). The [verification notes](https://github.com/zfen0061-lang/csv-keycheck/blob/main/docs/verification.md) cover the sample counts, workbook readback and the desktop Excel observation.
 
 - **Job Gap Agent** uses the existing public portfolio screenshot of a fictional candidate. The workbench and candidate records are private.
 - **FitWise** shows the [public desktop screen](https://github.com/zfen0061-lang/FitWise/blob/b92180529c318f3bf135a1846dd23f15d48dd38f/docs/home.png) from the FitWise repository. The hosted application runs separately.

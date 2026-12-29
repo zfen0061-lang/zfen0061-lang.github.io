@@ -33,11 +33,12 @@ try {
   const navigation = await readFile(resolve(root, 'sitemap.xml'), 'utf8');
   const routes = [...navigation.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([,url]) => new URL(url).pathname);
   const slugs = routes.filter(path => /^\/projects\/[^/]+\/$/.test(path));
-  assert.ok(slugs.length === 14);
+  assert.equal(slugs.length,15);
   assert.equal(new Set(routes).size, (slugs.length + 6) * 2);
   const captures = { '/': 'home', '/zh/': 'home-zh', '/zh/projects/': 'projects-zh',
     '/zh/projects/framecue-studio/': 'framecue-zh', '/zh/projects/quantlab/': 'quantlab-zh', '/projects/job-gap-agent/': 'job',
-    '/zh/engineering/': 'notes-zh', '/open-source/': 'opensource', '/projects/queueweave-llm/': 'queue' };
+    '/zh/engineering/': 'notes-zh', '/open-source/': 'opensource', '/projects/queueweave-llm/': 'queue',
+    '/projects/csv-keycheck/': 'keycheck', '/zh/projects/pytest-rollcall/': 'rollcall-zh' };
 
   function check(page) {
     page.setDefaultTimeout(6500);
@@ -83,6 +84,26 @@ try {
     assert.match(await desktop.title(),/Polo/);
     titles.add(await desktop.title());
     assert.equal(await desktop.locator('.language').getAttribute('href'),zh ? route.slice(3) : '/zh'+route);
+    for (const [slug,suffix,counts,template] of [
+      ['csv-keycheck',zh?'?lang=zh&demo=join':'?lang=en&demo=join',['8','0','14','6','13','5'],'feedback'],
+      ['pytest-rollcall',zh?'#zh':'#en',['60','40','90','10','100','0'],'reproduction'],
+    ]) {
+      const home=zh?'/zh/':'/';
+      const href='https://zfen0061-lang.github.io/'+slug+'/'+suffix;
+      if (route === home) {
+        const demo=desktop.locator('.quick-demos a[href="'+href+'"]');
+        assert.equal(await demo.count(),1);
+        await demo.click({trial:true});
+      }
+      if (route === home+'projects/'+slug+'/') {
+        assert.equal(await desktop.locator('.article-head a.btn.filled').getAttribute('href'),href);
+        assert.deepEqual(await desktop.locator('.sample-table td').allTextContents(),counts);
+        const links=await desktop.locator('.repo-panel a').evaluateAll(nodes=>nodes.map(x=>x.href));
+        const repo='https://github.com/zfen0061-lang/'+slug;
+        assert.ok(links.includes(repo+'/releases/latest'));
+        assert.ok(links.includes(repo+'/issues/new?template='+template+'.md'));
+      }
+    }
     if (route.includes('/projects/') && !route.endsWith('/projects/')) {
       assert.ok(await desktop.locator('.chapters section').count() >= 3);
       assert.equal(await desktop.locator('.workflow li').count(),4);

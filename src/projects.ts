@@ -1,4 +1,4 @@
-import { github, type Words } from './site';
+import { github, say, type Lang, type Words } from './site';
 
 export const fields = {
   intelligence: ['AI & research', 'AI 与研究'],
@@ -19,14 +19,23 @@ export interface Project {
   stack: string[];
   flow: Words[];
   sections: [Words, Words][];
+  sample?: {
+    caption: Words;
+    columns: [Words, Words, Words];
+    rows: [Words, number, number][];
+  };
   metric: [value: string, label: Words];
   finding: Words;
   resources?: [Words, string][];
-  demo?: [Words, string];
+  demo?: [Words, string | Words];
   screenshot?: { src: string; alt: Words; width: number; height: number };
 }
 
 export const repoUrl = (p: Project) => github + '/' + p.repo;
+export function demoUrl(lang: Lang, [,url]: NonNullable<Project['demo']>) {
+  return typeof url === 'string' ? url : say(lang,url);
+}
+
 export const projects: Project[] = [
   {
     slug: 'quantlab', repo: 'QuantLab', title: ['QuantLab', 'QuantLab 量化实验室'],
@@ -131,22 +140,50 @@ export const projects: Project[] = [
     resources: [[['Results','实验记录'], '/blob/main/docs/verification.md'], [['Decision table','候选策略'], '/blob/main/evidence/decision.txt']],
   },
   {
+    slug: 'csv-keycheck', repo: 'csv-keycheck', title: ['CSV KeyCheck', 'CSV KeyCheck · 编号核对'],
+    access: 'public', field: 'systems', stage: ['Offline page & CLI', '离线网页与命令行'],
+    summary: ['Orders 00123 and 123 share a number but ship to different places. See how Excel’s 15-digit model turns 8 matches into 14.', '订单 00123 和 123 发往不同地区，转成数字却会撞号。试试 Excel 的 15 位有效数字模型，看 8 对匹配为何变成了 14 对。'],
+    lead: ['Order 00123 ships north. Order 123 ships south. If a spreadsheet drops the leading zeros, the same shipment can appear on both orders. I built CSV KeyCheck to flag these extra matches before you combine two files. Your data stays on your device.', '订单 00123 发往北区，123 发往南区。表格一旦去掉前导零，同一条发货记录就可能同时挂到两笔订单上。我做了 CSV KeyCheck，在合表前标出可能错配的行。文件只在你的设备上处理。'],
+    stack: ['JavaScript', 'Web Workers', 'Node.js', 'XLSX', 'CSV'],
+    flow: [['Pick two ID columns','选两列编号'], ['Join as text','按原文关联'], ['Model conversion','模拟数字转换'], ['Inspect extra pairs','核对额外行对']],
+    metric: ['8 → 14', ['matching pairs after Excel imported the sample CSVs', '对匹配，桌面 Excel 导入样例后多配了 6 对']],
+    sample: {
+      caption: ['Sample join of 11 orders and 8 shipments', '合表示例 · 11 行订单与 8 行发货记录'],
+      columns: [['Match IDs by','匹配方式'], ['Pairs','行对数'], ['Extra pairs','额外行对']],
+      rows: [[['Exact text','原文'],8,0], [['Excel · 15 digits','Excel · 15 位'],14,6], [['JS Number','JS Number'],13,5]],
+    },
+    finding: ['The IDs 1234567890123451 and 1234567890123459 differ in the final digit. The 15-digit model maps both to 1234567890123450. JavaScript Number keeps these two integers distinct.', '1234567890123451 和 1234567890123459 只有末位不同。在 15 位有效数字模型下，两者都变成 1234567890123450。JavaScript 的 Number 仍能区分这两个整数。'],
+    sections: [
+      [['Trace a mismatch to its source', '顺着行号回查一对误配'], ['Look at line 2 in each sample file. The order ID is 00123, but shipment S1 references 123. Both numeric models match them. The exact text match for that order is S2 on line 3. The report keeps both source lines so you can check what changed.', '打开两个样例文件的第 2 行。订单号是 00123，发货记录 S1 引用的却是 123。两种数字模型都会把这两行配成一对。按原文查找，真正对应这笔订单的是第 3 行的 S2。报告保留两边的源文件行号，方便逐条回查。']],
+      [['Count pairs without building the join', '不必生成整张合并表'], ['I group rows by the value the conversion would produce. For each group, I multiply the row counts from the two files and subtract the pairs that already matched as text. This keeps legitimate repeats in the baseline and avoids generating every possible pair just to count them.', '我按模拟转换后的值分组。每组用左表行数乘以右表行数，再减去原文就能匹配的行对数。这样能保留同一客户多笔订单的正常关联，也不用把所有可能的组合逐条写进内存。']],
+      [['Check the result in Excel', '用桌面版 Excel 复验'], ['I opened the sample CSVs in Excel 16.0 build 20625 and counted 14 matching pairs in the imported data. In a separate XLSX export, Excel read all 13 test values as text, including 00123 and =1+1. Actual CSV import settings can differ. If digits were already lost, start from the original file.', '在桌面版 Excel 16.0（内部版本 20625）里打开样例 CSV 后，按实际读到的值配对，结果也是 14 对。另一次测试中，导出的 XLSX 里 13 个测试值都保持为文本，包括 00123 和 =1+1。不同的导入设置可能改变结果。已经丢失的数字无法恢复，需要找回原始文件。']],
+      [['Review the rows offline', '在本机逐行复查'], ['The offline page and Node.js CLI share one counting engine. I made the workbook writer read every cell back and compare it with the expected text. A separate review sheet lists each flagged ID with its source line and the number of extra partners. The shareable report keeps only the model and totals.', '离线网页和 Node.js 命令行共用一套计数逻辑。我给工作簿导出加了逐格回读核对。单独下载的核对清单列出要检查的编号、原文件行号以及多配的次数。用于分享的统计报告只保留模型名称和汇总数字。']],
+    ],
+    demo: [['Try the sample join','试合并两张表'], ['https://zfen0061-lang.github.io/csv-keycheck/?lang=en&demo=join','https://zfen0061-lang.github.io/csv-keycheck/?lang=zh&demo=join']],
+    resources: [[['Sample files','示例文件'], '/tree/main/samples'], [['Download offline','下载离线版'], '/releases/latest'], [['Verification','复验步骤'], '/blob/main/docs/verification.md'], [['Report a mismatch','反馈误配案例'], '/issues/new?template=feedback.md']],
+  },
+  {
     slug: 'pytest-rollcall', repo: 'pytest-rollcall', title: ['pytest-rollcall', 'pytest-rollcall 测试遗漏检查'],
     access: 'public', field: 'systems', stage: ['CLI & interactive report', '命令行工具 · 在线报告'],
     summary: ['Two pytest runs each passed 60 tests. Find the 10 that never ran in a 100-test suite and run just those cases.', '两次 pytest 各通过 60 项，100 项里为什么还漏了 10 项？按用例 ID 对齐多轮记录，找出遗漏并单独补跑。'],
     lead: ['A developer and an AI assistant can each run a different subset and both see a green result. Rollcall records which tests ran, identifies overlap and flags results that predate a source change. The report works offline in English and Chinese.', '开发者和 AI 助手各跑一部分测试，两边都显示通过，交接时却说不清还有什么没跑。这个命令行工具会核对每轮实际选中的测试，找出重复与遗漏。改过代码后，它会提醒你哪些结论已经过期。'],
     stack: ['Python', 'pytest', 'pytest-xdist', 'CLI', 'HTML', 'JSON'],
     flow: [['Collect IDs','收集用例'], ['Compare runs','合并去重'], ['Run missing tests','补跑遗漏'], ['Check freshness','核对时效']],
+    sample: {
+      caption: ['Cumulative results for a 100-test suite', '实测记录 · 100 个用例的累计结果'],
+      columns: [['Stage','阶段'], ['Distinct passes','去重通过'], ['Missing','未选中']],
+      rows: [[['First run','首轮后'],60,40], [['Second run','两轮后'],90,10], [['Gap run','补跑后'],100,0]],
+    },
     metric: ['186', ['test IDs compared across two packages', '个用例在两个真实 Python 包中逐项核对']],
     finding: ['In local comparisons with Colorama and aioitertools, all 52 and 134 outcomes respectively matched separate full executions after filling the gaps. The 11 skipped tests stayed visible. Neither package received a clean pass.', '在 Colorama 与 aioitertools 两个包中，补跑后分别有 52 和 134 项结果与独立全量运行逐项一致。两组共 11 项跳过仍保留在报告里，工具没有把它们标成全部通过。'],
-    demo: [['Try the five-stage report','体验五阶段报告'], 'https://zfen0061-lang.github.io/pytest-rollcall/'],
+    demo: [['Try the five-stage report','体验五阶段报告'], ['https://zfen0061-lang.github.io/pytest-rollcall/#en','https://zfen0061-lang.github.io/pytest-rollcall/#zh']],
     sections: [
       [['Count tests by identity', '为什么 60 加 60 只有 90'], ['The demo runs real pytest processes. One selection covers cart and checkout, the next checkout and billing. Thirty checkout tests occur in both. Matching exact node IDs, including parameter IDs, reveals the ten refund tests that never ran.', '演示会启动真实的 pytest 进程。第一轮测购物车与结算，第二轮测结算与账单。30 个结算用例重复，去重后只执行了 90 个。工具连同参数化用例编号一起核对，找出从未执行的 10 个退款用例。']],
       [['A combined pass and a single full run', '补齐和全量运行有什么区别'], ['The missing command selects only eligible cases never selected in the session. A clean union of subsets receives its own verdict. The default check still requires a single clean full run, which can expose interactions between tests.', '补跑命令只选择符合条件、此前从未被选中的用例。凑齐全部通过记录后，报告单独标记多轮合并结果。默认检查仍要求一次完整执行，保留发现顺序依赖与共享状态问题的机会。']],
       [['A passing result can expire', '修改过代码，旧结果还能用吗'], ['A change to a measured file or environment setting marks the existing evidence stale. Skips, failures and incomplete runs remain visible. Redacted exports replace parameterized names with case numbers. The inventory reflects pytest discovery and does not measure line coverage.', '被跟踪的文件或环境信息改变时，旧结果会标为过期。跳过、失败与中断仍可追查。分享前可把参数化名称替换成编号。核对范围由 pytest 默认收集规则决定，代码行覆盖率需要另行测量。']],
       [['When is it worth recording?', '什么情况下值得记录'], ['In five-trial local measurements, recording was slower on a fast 100-case suite. With a simulated 50 ms wait per test, the median for all three commands fell from 12.75 to 11.17 seconds. The linked script includes collection overhead.', '本机做了五轮对照，把首次收集和记录开销也计入总时间。快速用例直接全跑更省时。每项模拟等待 50 毫秒时，三个步骤的总耗时中位数从 12.75 秒降到 11.17 秒。']],
     ],
-    resources: [[['Test evidence','逐项核对结果'], '/blob/main/evidence/packages.json'], [['Timing method','耗时与复现方法'], '/blob/main/docs/timing.md'], [['Example report','遗漏报告'], '/blob/main/examples/overlap.md']],
+    resources: [[['Test evidence','逐项核对结果'], '/blob/main/evidence/packages.json'], [['Timing method','耗时与复现方法'], '/blob/main/docs/timing.md'], [['Example report','遗漏报告'], '/blob/main/examples/overlap.md'], [['Download','下载工具'], '/releases/latest'], [['Report an issue','反馈问题'], '/issues/new?template=reproduction.md']],
   },
   {
     slug: 'certificate-admin-console', repo: 'certificate-admin-console', title: ['Certificate Admin Console', '证书管理控制台'],

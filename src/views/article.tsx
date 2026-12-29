@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, LockKeyhole, FolderGit2, CirclePla
 import { Access, TechList } from '../components/projects';
 import { EvidenceExample, FilingExample, LedgerExample } from '../components/walkthroughs';
 import { CopyUrl } from '../components/copy';
-import { fields, projects, repoUrl } from '../projects';
+import { demoUrl, fields, projects, repoUrl, type Project } from '../projects';
 import { local, metadataFor, say, type Lang } from '../site';
 
 export type PageProps = {params: Promise<{slug: string}>};
@@ -21,6 +21,21 @@ export function projectMetadata(lang: Lang, slug: string) {
   return metadataFor(lang, '/projects/' + p.slug + '/', p.title, p.summary);
 }
 
+function SampleTable({lang,sample}: {lang: Lang; sample: NonNullable<Project['sample']>}) {
+  const peak = Math.max(1, ...sample.rows.map(([,count]) => count));
+  return <table className="sample-table">
+    <caption>{say(lang,sample.caption)}</caption>
+    <thead><tr>{sample.columns.map(label => <th key={label[0]} scope="col">{say(lang,label)}</th>)}</tr></thead>
+    <tbody>{sample.rows.map(([label,count,delta]) => <tr key={label[0]}>
+      <th scope="row">{say(lang,label)}</th>
+      <td><div className="sample-bar">
+        <span aria-hidden="true"><i style={{width: (count/peak*100)+'%'}}/></span>{count}
+      </div></td>
+      <td>{delta}</td>
+    </tr>)}</tbody>
+  </table>;
+}
+
 export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
   const zh = lang === 'zh';
   const p = findProject(slug);
@@ -29,7 +44,7 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
   const next = projects[(position+1) % projects.length];
   const base = local(lang,'/projects/');
   const url = repoUrl(p);
-  const demoHref = p.demo && p.demo[1] + (zh && slug === 'pytest-rollcall' ? '#zh' : '');
+  const demoHref = p.demo && demoUrl(lang,p.demo);
   const locked = p.access === 'private';
   const image = p.screenshot;
   const example = slug === 'quantlab' ? <LedgerExample lang={lang}/> :
@@ -67,7 +82,10 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
         <p className="eyebrow">{zh?'项目观察':'Field note'}</p>
         <p>{say(lang,p.finding)}</p>
       </aside>
-      <div className="chapters">{p.sections.map(([title,body])=><section key={title[0]}><h2>{say(lang,title)}</h2><p>{say(lang,body)}</p></section>)}</div>
+      <div className="chapters">
+        {p.sample && <SampleTable lang={lang} sample={p.sample}/>}
+        {p.sections.map(([title,body])=><section key={title[0]}><h2>{say(lang,title)}</h2><p>{say(lang,body)}</p></section>)}
+      </div>
     </div>
     {image && <figure className="screenshot">
       <a href={image.src} aria-label={zh?'查看原图':'View full-size image'}><Image src={image.src} width={image.width} height={image.height} alt={say(lang,image.alt)}/></a>
