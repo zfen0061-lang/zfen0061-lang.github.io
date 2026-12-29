@@ -1,42 +1,41 @@
-# Polo / Digital Workspace
+# Polo · Engineering portfolio
 
-English-language developer portfolio for Polo, built with Next.js, TypeScript, Tailwind CSS, Motion, and Lucide. The site uses a static export with a light default and a locally saved dark-mode preference.
+[English](https://zfen0061-lang.github.io/) · [中文](https://zfen0061-lang.github.io/zh/) · [Project index](https://zfen0061-lang.github.io/projects/) · [Upstream work](https://zfen0061-lang.github.io/open-source/) · [Interactive notes](https://zfen0061-lang.github.io/engineering/)
 
-## Local development
+This Next.js and TypeScript site exports 40 English and Chinese pages for GitHub Pages. It includes 14 project case studies in each language, a searchable contribution index and six interactive examples. The illustrations, fonts and portfolio scripts are served locally.
 
-Use Node.js 24 and npm. Run these commands from the portfolio directory.
+## Run locally
 
-~~~sh
+Use Node.js 24 and npm.
+
+```sh
 npm ci
 npm run dev
-~~~
+```
 
-Open the local address printed by Next.js. To test the static export, run:
+## Verify a static export
 
-~~~sh
-npm run lint
+```sh
+npm run lint -- --max-warnings 0
 npm run typecheck
 npm run build
-npx playwright install chromium --only-shell
+npx playwright install chromium
 npm run test:browser
-~~~
+```
 
-For an existing Chromium browser, set `POLO_BROWSER_CHANNEL` to `chrome` or `msedge` and skip the browser install.
+An existing Chrome installation can be used by setting `POLO_BROWSER_CHANNEL=chrome` instead of installing Chromium. The browser check starts an ephemeral loopback server for `out/` and shuts it down on completion. [Verification scope](VERIFICATION.md) · [Illustrations and source credits](ASSETS.md)
 
-## Maintenance
+## Where the content lives
 
-- `src/projects.ts` defines the featured order, status, technologies, repositories, and case-study summaries.
-- `src/app/projects/[slug]/page.tsx` renders detail pages and holds the extended CopyTrade case study.
-- `src/app/site.css` holds the shared light and dark palette, responsive layout, and reduced-motion styles.
-- `public/projects/` holds authentic portfolio images. See [asset provenance](ASSETS.md).
-- `scripts/browser-check.mjs` checks the generated export. See [verification](VERIFICATION.md).
+- [Projects](src/projects.ts) pairs each English case with its Chinese translation, access status, stack, workflow, limitations and repository URL. Add a matching illustration under `public/illustrations/`.
+- [Upstream contributions](src/contributions.ts) records submitted patches. Confirm the merge in the upstream repository before changing a status. The original PR remains the live record.
+- [Project walkthroughs](src/components/walkthroughs.tsx) use small fictional examples. [Engineering notes](src/views/engineering.tsx) link the interactive explanations to their public evidence.
+- [Routes](src/app) share views and use separate root layouts for the document language. [The sitemap](src/app/sitemap.ts) generates paired URLs. The default language is English, with Chinese available under `/zh/`.
 
-Use confirmed public URLs, and set a project’s demo URL only after checking it is playable. Verify CI against the current main commit before citing its result. Keep private source and project credentials outside the portfolio.
+## Publication boundary
 
-## GitHub Pages
+All case studies are public. A lock next to a repository means the code requires authorization. GitHub can return a 404 to other visitors. Some projects may be open-sourced later.
 
-Publish to the account-level repository `zfen0061-lang/zfen0061-lang.github.io`. It serves routes and application assets from the domain root. Select **GitHub Actions** in **Settings → Pages → Source**. Push the reviewed files to `main` and run **Portfolio Pages** manually if the source setting was enabled after the push. Check the deployment job and open its environment URL to verify the root, a direct access to a project route, and the sitemap. Set `NEXT_PUBLIC_SITE_URL` during builds if the site moves to another origin.
+Keep private source, configuration, keys, personal data, internal logs and real account records out of this repository. The portfolio has no runtime dependency on the private applications. All example interactions use local state. The theme preference and the standalone game’s progress use browser storage.
 
-The GitHub profile README goes in the separate public profile repository `zfen0061-lang/zfen0061-lang`.
-
-[GitHub Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+The existing [Pages workflow](.github/workflows/pages.yml) checks pull requests, then builds and deploys the static export on pushes to `main`.

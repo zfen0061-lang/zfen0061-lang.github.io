@@ -5,6 +5,6 @@ const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   trailingSlash: true,
   images: { unoptimized: true },
-  experimental: { workerThreads: true, cpus: 2 },
+  experimental: { workerThreads: true, cpus: 2, globalNotFound: true },
 };
 export default config;

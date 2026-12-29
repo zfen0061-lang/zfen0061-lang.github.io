@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { stat, readFile, mkdir } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 
 const root = resolve('out');
 const originPath = process.env.NEXT_PUBLIC_SITE_URL || 'https://zfen0061-lang.github.io';
-const routes = ['/', '/projects/', '/projects/job-gap-agent/', '/projects/polo-copytrade/', '/projects/polaris-quant-ai/', '/projects/ocean-conquest/', '/about/', '/engineering/', '/contact/'];
-const names = ['Job Gap Agent', 'Polo CopyTrade', 'Polaris Quant AI', 'Ocean Conquest'];
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.xml': 'text/xml', '.txt': 'text/plain', '.woff2': 'font/woff2' };
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
@@ -29,86 +27,219 @@ const base = 'http://127.0.0.1:' + server.address().port;
 let browser;
 try {
   browser = await chromium.launch({ channel: process.env.POLO_BROWSER_CHANNEL, executablePath: process.env.POLO_BROWSER_EXECUTABLE });
-  const desktop = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' });
+  const shots = process.env.POLO_QA_SCREENSHOTS;
+  if (shots) await mkdir(shots, { recursive: true });
   const errors = [];
-  desktop.on('pageerror', (error) => errors.push(error.message));
-  desktop.on('response', (response) => {
-    if (response.status() >= 400 && response.request().resourceType() !== 'document') errors.push(response.url());
-  });
-  const screenshotDir = process.env.POLO_QA_SCREENSHOTS;
+  const navigation = await readFile(resolve(root, 'sitemap.xml'), 'utf8');
+  const routes = [...navigation.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([,url]) => new URL(url).pathname);
+  const slugs = routes.filter(path => /^\/projects\/[^/]+\/$/.test(path));
+  assert.ok(slugs.length >= 14);
+  assert.equal(new Set(routes).size, (slugs.length + 6) * 2);
+  const captures = { '/': 'home', '/zh/': 'home-zh', '/zh/projects/': 'projects-zh',
+    '/zh/projects/quantlab/': 'quantlab-zh', '/projects/job-gap-agent/': 'job',
+    '/zh/engineering/': 'notes-zh', '/open-source/': 'opensource', '/projects/queueweave-llm/': 'queue' };
+
+  function check(page) {
+    page.setDefaultTimeout(6500);
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => {
+      if (response.status() >= 400 && response.request().resourceType() !== 'document') {
+        errors.push(response.status() + ' ' + response.url());
+      }
+    });
+    page.on('request', request => {
+      if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== base) errors.push('Off-site request ' + request.url());
+    });
+    return page;
+  }
+  async function shot(page, name, fullPage = true) {
+    if (!shots) return;
+    await page.evaluate(async () => { await document.fonts.ready; window.scrollTo(0,0); });
+    await page.screenshot({path:resolve(shots, name+'.png'),fullPage,animations:'disabled'});
+  }
+  async function verifyWidth(page, route) {
+    const found = await page.evaluate(() => {
+      if (document.documentElement.scrollWidth <= window.innerWidth) return '';
+      return [...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right > window.innerWidth+1)
+        .map(e=>e.tagName + '.' + (e.className.baseVal ?? e.className)).slice(0,7).join(', ');
+    });
+    assert.ok(!found, route + ' ' + page.viewportSize().width + 'px overflow ' + found);
+  }
+  const desktop = check(await browser.newPage({viewport:{width:1440,height:960},colorScheme:'dark',reducedMotion:'reduce'}));
+  const mobile = check(await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'}));
+  const localLinks = new Set();
+  const privateCases = new Set();
+  const titles = new Set();
   for (const route of routes) {
-    const response = await desktop.goto(base + route);
-    assert.equal(response.status(), 200, route);
-    assert.equal(await desktop.locator('h1').count(), 1, route);
-    assert.equal(await desktop.locator('link[rel="canonical"]').getAttribute('href'), new URL(route, originPath).href);
-    assert.match(await desktop.title(), /Polo/);
+    const zh = route.startsWith('/zh/');
+    const url = new URL(route,originPath).href;
+    const content = await desktop.goto(base + route);
+    assert.equal(content.status(),200,route);
+    assert.equal(await desktop.locator('h1').count(),1,route);
+    assert.equal(await desktop.locator('html').getAttribute('lang'),zh ? 'zh-CN' : 'en');
+    assert.equal(await desktop.locator('link[rel="canonical"]').getAttribute('href'),url);
+    assert.equal(await desktop.locator('link[hreflang]').count(),3);
     assert.ok(await desktop.locator('meta[name="description"]').getAttribute('content'));
+    assert.match(await desktop.title(),/Polo/);
+    titles.add(await desktop.title());
+    assert.equal(await desktop.locator('.language').getAttribute('href'),zh ? route.slice(3) : '/zh'+route);
+    if (route.includes('/projects/') && !route.endsWith('/projects/')) {
+      assert.equal(await desktop.locator('.chapters section').count(),3);
+      assert.equal(await desktop.locator('.workflow li').count(),4);
+      const repo = await desktop.locator('.repo-address').getAttribute('href');
+      assert.match(repo,/^https:\/\/github\.com\/zfen0061-lang\/[\w.-]+$/);
+      if (await desktop.locator('.repo-panel[data-access="private"]').count()) {
+        privateCases.add(repo);
+        assert.ok((await desktop.locator('.repo-panel p').innerText()).includes('404'));
+        assert.equal(await desktop.locator('.article-head .btn.filled').getAttribute('href'),(await desktop.locator('.walk').count())?'#example':'#case');
+      }
+    }
+    const links = await desktop.locator('a[href]').evaluateAll(nodes=>nodes.map(el=>el.href));
+    for (const link of links) if (link.startsWith(base+'/')) localLinks.add(link);
     for (const img of await desktop.locator('main img').all()) {
       await img.scrollIntoViewIfNeeded();
-      await img.evaluate((element) => element.decode());
-      assert.ok(await img.evaluate((element) => element.naturalWidth > 0));
+      await img.evaluate(node => node.decode());
+      assert.ok(await img.evaluate(node => node.naturalWidth > 0));
+    }
+    await verifyWidth(desktop,route);
+    if (captures[route]) await shot(desktop,captures[route]);
+    await mobile.setViewportSize({width:390,height:844});
+    await mobile.goto(base + route);
+    await mobile.evaluate(()=>document.fonts.ready);
+    await verifyWidth(mobile,route);
+    if (route.includes('/projects/') && !route.endsWith('/projects/')) {
+      const columns = await mobile.locator('.article-head,.reading-grid').evaluateAll(nodes =>
+        nodes.map(node => getComputedStyle(node).gridTemplateColumns.split(' ').length));
+      assert.deepEqual(columns,[1,1],route+' must stack content on a phone');
+      assert.ok(await mobile.locator('.article-head h1').evaluate(el=>el.getBoundingClientRect().width > 300),route);
+    }
+    if (captures[route] && shots) {
+      await mobile.evaluate(async()=>{await Promise.all([...document.images].map(async img=>{img.loading='eager';await img.decode();}));});
+      await shot(mobile,'mobile-'+captures[route]);
+    }
+    for (const width of [320,768,980]) {
+      await mobile.setViewportSize({width,height:820});
+      await verifyWidth(mobile,route);
     }
   }
-
-  await desktop.goto(base);
-  assert.equal(await desktop.locator('html').getAttribute('data-theme'), 'light');
-  assert.deepEqual(await desktop.locator('.project-card .project-title').allTextContents(), names);
-  const projectCard = desktop.locator('.project-card').filter({ hasText: 'Polo CopyTrade' });
-  await projectCard.hover();
-  await desktop.waitForFunction(() => getComputedStyle(document.querySelectorAll('.project-card')[1]).transform !== 'none');
-  if (screenshotDir) {
-    await desktop.mouse.move(5, 95);
-    await desktop.screenshot({ path: resolve(screenshotDir, 'portfolio-home.png'), fullPage: true });
+  assert.ok(titles.size >= slugs.length+6);
+  assert.equal(privateCases.size,8);
+  console.log(routes.length+' bilingual pages, '+slugs.length+' projects and '+privateCases.size+' private cases verified.');
+  for (const link of localLinks) {
+    const {pathname,hash} = new URL(link);
+    const path = resolve(root,'.'+decodeURIComponent(pathname),pathname.endsWith('/')?'index.html':'');
+    assert.ok(path.startsWith(root+sep) && (await stat(path)).isFile(),link);
+    if (hash) assert.ok((await readFile(path,'utf8')).includes('id="'+hash.slice(1)+'"'),link);
   }
-  await projectCard.getByRole('link', { name: 'Polo CopyTrade' }).click();
-  await desktop.waitForURL(/\/projects\/polo-copytrade\/$/);
-  await desktop.getByRole('heading', { level: 1, name: 'Polo CopyTrade', exact: true }).waitFor();
-  assert.deepEqual(await desktop.getByRole('navigation', { name: 'Project navigation', exact: true }).locator('li').allTextContents(), names);
-  await desktop.getByRole('heading', { name: 'Order lifecycle' }).waitFor();
-  await desktop.getByRole('heading', { name: 'Validation status' }).waitFor();
-  if (screenshotDir) await desktop.screenshot({ path: resolve(screenshotDir, 'portfolio-copytrade.png'), fullPage: true });
-  const theme = desktop.getByRole('button', { name: 'Dark mode' });
-  await theme.click();
-  assert.equal(await theme.getAttribute('aria-pressed'), 'true');
+  console.log(localLinks.size+' local destinations and fragments resolved.');
+  await desktop.goto(base + '/');
+  assert.equal(await desktop.locator('html').getAttribute('data-theme'),'light');
+  assert.equal(await desktop.locator('.project-grid .project-card').count(),6);
+  await desktop.locator('.project-card[data-slug="quantlab"] a').click();
+  await desktop.waitForURL('**/projects/quantlab/');
+  await desktop.locator('.language').click();
+  await desktop.waitForURL('**/zh/projects/quantlab/');
+  await desktop.locator('.article-head .btn').click();
+  await desktop.waitForURL('**/#example');
+  await desktop.locator('.walk-options button').last().click();
+  assert.deepEqual(await desktop.locator('.walk-stats dd').allTextContents(),['880','117','997']);
+  await desktop.locator('.walk-options button').first().click();
+  assert.deepEqual(await desktop.locator('.walk-stats dd').allTextContents(),['1,000','0','1,000']);
+  const toggle = desktop.getByRole('button',{name:'深色模式'});
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-pressed'),'true');
   await desktop.reload();
-  assert.equal(await desktop.locator('html').getAttribute('data-theme'), 'dark');
-  if (screenshotDir) await desktop.screenshot({ path: resolve(screenshotDir, 'portfolio-dark.png'), fullPage: true });
-  await theme.click();
-  assert.equal(await desktop.locator('html').getAttribute('data-theme'), 'light');
-  await desktop.getByRole('link', { name: 'Back to top' }).click();
-  await desktop.waitForFunction(() => window.scrollY < 4);
-  await desktop.getByRole('link', { name: 'All projects' }).click();
-  await desktop.getByRole('heading', { name: 'Projects', exact: true }).waitFor();
-  assert.deepEqual(await desktop.locator('.project-card .project-title').allTextContents(), names);
-  assert.deepEqual(errors, []);
-
-  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  for (const route of routes) {
-    await mobile.goto(base + route);
-    assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), route);
-  }
-  await mobile.goto(base);
-  if (screenshotDir) await mobile.screenshot({ path: resolve(screenshotDir, 'portfolio-mobile.png'), fullPage: true });
-  await mobile.setViewportSize({ width: 320, height: 720 });
-  assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  await mobile.setViewportSize({ width: 390, height: 844 });
-  const nav = mobile.getByRole('navigation', { name: 'Main navigation' });
-  assert.equal(await nav.isVisible(), false);
-  await mobile.getByRole('button', { name: 'Open navigation' }).click();
-  await nav.getByRole('link', { name: 'Projects' }).click();
-  await mobile.getByRole('heading', { name: 'Projects', exact: true }).waitFor();
-  assert.equal(await nav.isVisible(), false);
-  await mobile.getByRole('button', { name: 'Open navigation' }).click();
+  assert.equal(await desktop.locator('html').getAttribute('data-theme'),'dark');
+  await shot(desktop,'dark-quantlab');
+  await desktop.getByRole('link',{name:'回到顶部'}).click();
+  await desktop.waitForFunction(()=>window.scrollY < 5);
+  await toggle.click();
+  await desktop.locator('.repo-panel .copy button').click();
+  await desktop.waitForFunction(()=>document.querySelector('.copy').innerText.includes('已复制') || document.querySelector('.copy input'));
+  await desktop.goto(base + '/zh/projects/knowledgeops-ai/#example');
+  assert.deepEqual(await desktop.locator('.walk-stats dd').allTextContents(),['73','38','35']);
+  await desktop.locator('.walk-options button').first().click();
+  assert.deepEqual(await desktop.locator('.walk-stats dd').allTextContents(),['120','50','70']);
+  await desktop.goto(base + '/projects/job-gap-agent/');
+  await desktop.locator('.walk-options button').last().click();
+  assert.match(await desktop.locator('.walk-result').innerText(),/No evidence/);
+  await desktop.goto(base + '/projects/?access=private');
+  await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===8);
+  await desktop.getByRole('searchbox').fill('RAG');
+  await desktop.locator('[data-slug="knowledgeops-ai"]').waitFor();
+  assert.ok(new URL(desktop.url()).searchParams.get('q')==='RAG');
+  await desktop.getByRole('searchbox').fill('zzzz123');
+  await desktop.getByRole('button',{name:'Show all'}).click();
+  assert.equal(await desktop.locator('.project-card').count(),slugs.length);
+  assert.equal(new URL(desktop.url()).search,'');
+  await desktop.locator('select').selectOption('systems');
+  await desktop.getByRole('button',{name:'Public repos'}).click();
+  await desktop.getByRole('searchbox').fill('queue');
+  await desktop.reload();
+  await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===1);
+  assert.equal(await desktop.locator('.project-card').getAttribute('data-slug'),'queueweave-llm');
+  await desktop.locator('.language').click();
+  await desktop.waitForURL(url=>url.pathname==='/zh/projects/'&&url.searchParams.get('q')==='queue');
+  await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===1);
+  await desktop.goto(base+'/open-source/');
+  const submissions = await desktop.locator('.pr').count();
+  assert.ok(submissions>=21);
+  await desktop.getByRole('button',{name:'Merged',exact:true}).click();
+  assert.ok((await desktop.locator('.pr-list').innerText()).includes('#222'));
+  await desktop.locator('.reset').click();
+  await desktop.getByRole('searchbox').fill('22125');
+  assert.equal(await desktop.locator('.pr').count(),1);
+  await desktop.goto(base+'/engineering/');
+  await desktop.getByRole('button',{name:'k = 4'}).click();
+  assert.equal(await desktop.locator('.retrieval strong').first().innerText(),'100%');
+  assert.equal(await desktop.locator('.retrieved[data-hit="true"]').count(),2);
+  const input = desktop.locator('.edit-demo input');
+  await input.fill('15');
+  await desktop.getByRole('button',{name:'Update chart'}).click();
+  assert.equal(await input.inputValue(),'15');
+  assert.equal(await desktop.locator('.edit-demo strong').innerText(),'20');
+  await desktop.locator('.editor .btn:not(.filled)').click();
+  await desktop.getByRole('button',{name:'Update chart'}).click();
+  assert.equal(await input.inputValue(),'20');
+  await desktop.locator('.retry .btn.filled').click({clickCount:2});
+  assert.deepEqual(await desktop.locator('.retry strong').allTextContents(),['6','1','1']);
+  await mobile.setViewportSize({width:320,height:720});
+  await mobile.goto(base + '/zh/');
+  const menu = mobile.locator('#menu-toggle');
+  await menu.click();
+  await mobile.locator('.nav.open').waitFor();
   await mobile.keyboard.press('Escape');
-  assert.equal(await nav.isVisible(), false);
-  assert.equal(await mobile.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
-
-  const sitemap = await (await desktop.request.get(base + '/sitemap.xml')).text();
-  for (const route of routes) assert.ok(sitemap.includes(new URL(route, originPath).href));
-  assert.match(await (await desktop.request.get(base + '/robots.txt')).text(), /Sitemap:/);
-  assert.equal((await desktop.request.get(base + '/missing/')).status(), 404);
-  console.log('Passed: 9 static routes and mobile layouts, canonical metadata, images, four-project navigation, hover, persisted theme, mobile menu and Escape, reduced motion, back to top, sitemap, robots and 404.');
+  assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  await menu.click();
+  await mobile.locator('.nav a[href="/zh/projects/"]').click();
+  await mobile.locator('.filters button').last().click();
+  assert.equal(await mobile.locator('.project-card').count(),8);
+  await mobile.getByRole('searchbox').fill('求职');
+  await mobile.locator('.project-card[data-slug="job-gap-agent"] a').click();
+  await mobile.locator('.chapters').waitFor();
+  await mobile.locator('.language').click();
+  await mobile.waitForURL('**/projects/job-gap-agent/');
+  await mobile.locator('html[lang="en"] .article h1').waitFor();
+  const game = check(await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}));
+  await game.goto(base+'/play/ocean-conquest/');
+  await game.locator('canvas').first().waitFor({state:'visible'});
+  await shot(game,'game',false);
+  await game.locator('#openMenu').click();
+  await game.locator('#restart').waitFor();
+  await game.close();
+  const offline = check(await browser.newPage({javaScriptEnabled:false,viewport:{width:360,height:800}}));
+  for (const path of ['/projects/','/zh/projects/knowledgeops-ai/','/zh/projects/job-gap-agent/','/zh/projects/quantlab/']) {
+    await offline.goto(base+path);
+    await verifyWidth(offline,path);
+    if(path==='/projects/') assert.equal(await offline.locator('.project-card').count(),slugs.length);
+    else assert.ok((await offline.locator('.chapters').innerText()).length>120);
+  }
+  assert.equal((await desktop.goto(base + '/absent/')).status(),404);
+  assert.ok(await desktop.locator('a[href="/zh/"]').count());
+  assert.deepEqual([...new Set(errors)],[]);
+  console.log(submissions+' contributions, filters, experiments, menu, themes, 404, no-script access and the browser game passed.');
 } finally {
   await browser?.close();
-  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  server.closeAllConnections();
+  server.close();
 }

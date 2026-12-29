@@ -1,46 +1,70 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Activity, BrainCircuit, Gamepad2, Workflow } from 'lucide-react';
-import { projects, type Project } from '../projects';
+import Image from 'next/image';
+import { ArrowRight, ArrowUpRight, GitMerge, GitPullRequest, LockKeyhole, FolderGit2 } from 'lucide-react';
+import { fields, type Project } from '../projects';
+import { pull, type Contribution } from '../contributions';
+import { local, say, type Lang } from '../site';
 
-const icons = { 'job-gap-agent': Workflow, 'polo-copytrade': Activity, 'polaris-quant-ai': BrainCircuit, 'ocean-conquest': Gamepad2 };
+export function Intro({label, title, children}: {label: string; title: string; children: ReactNode}) {
+  return <div className="page-intro">
+    <p className="eyebrow">{label}</p><h1>{title}<span className="blue">.</span></h1>
+    <div className="lead">{children}</div>
+  </div>;
+}
 
-export function ProjectGrid({ heading: Heading = 'h2' }: { heading?: 'h2' | 'h3' }) {
-  return (
-    <div className="project-grid">
-      {projects.map((project) => {
-        const Icon = icons[project.slug];
-        return <article key={project.slug} className="project-card surface">
-          <div className="card-top"><span className="project-icon"><Icon aria-hidden="true" /></span><span className="status">{project.status}</span></div>
-          <div className="project-copy">
-            <p className="positioning">{project.positioning}</p>
-            <Heading className="project-title"><Link prefetch={false} className="card-link" href={'/projects/' + project.slug + '/'}>{project.title}</Link></Heading>
-            <p>{project.summary}</p>
-          </div>
-          <Tags items={project.stack.slice(0, 4)} />
-        </article>;
-      })}
+export function SectionTitle({label, title, href, link}: {label?: string; title: string; href?: string; link?: string}) {
+  return <div className="section-head">
+    <div>{label && <p className="eyebrow">{label}</p>}<h2>{title}</h2></div>
+    {href && <Link prefetch={false} href={href} className="text-link">{link}<ArrowRight/></Link>}
+  </div>;
+}
+
+export function Access({project, lang}: {project: Project; lang: Lang}) {
+  const locked = project.access === 'private';
+  return <span className={'access ' + project.access}>
+    {locked ? <LockKeyhole/> : <FolderGit2/>}
+    {locked ? (lang === 'zh' ? '源码私有' : 'Private code') : (lang === 'zh' ? '公开仓库' : 'Public repo')}
+  </span>;
+}
+
+export function Disclosure({lang}: {lang: Lang}) {
+  return <aside className="disclosure">
+    <LockKeyhole aria-hidden="true"/>
+    <p>{lang === 'zh' ? <><strong>所有项目介绍均可公开浏览。</strong> 部分项目暂未开源，后续可能开放。标有锁的仓库仅限获授权的账号访问，其他访客打开时可能会看到 GitHub 的 404 页面。</> :
+      <><strong>Every case study is public.</strong> Some projects are closed source for now and may be open-sourced later. Locked repositories require access. GitHub may show a 404 to other visitors.</>}</p>
+  </aside>;
+}
+
+export function TechList({items}: {items: string[]}) {
+  return <ul className="tech">{items.map(item => <li key={item}>{item}</li>)}</ul>;
+}
+
+export function ProjectCard({project: p, lang, featured = false}: {project: Project; lang: Lang; featured?: boolean}) {
+  const Heading = featured ? 'h3' : 'h2';
+  return <article className="project-card" data-slug={p.slug}>
+    <div className="art"><Image src={'/illustrations/' + p.slug + '.svg'} alt="" width={560} height={310}/>
+      <Access project={p} lang={lang}/>
     </div>
-  );
+    <div className="project-body">
+      <div className="card-meta">{say(lang, fields[p.field])}<span>·</span>{say(lang, p.stage)}</div>
+      <Heading><Link className="card-link" prefetch={false} href={local(lang, '/projects/' + p.slug + '/')}>{say(lang, p.title)}<ArrowUpRight aria-hidden="true"/></Link></Heading>
+      <p>{say(lang, p.summary)}</p>
+      <TechList items={p.stack.slice(0, 3)}/>
+    </div>
+  </article>;
 }
 
-export function Tags({ items }: { items: string[] }) {
-  return <ul className="tags" aria-label="Technologies">{items.map((item) => <li key={item}>{item}</li>)}</ul>;
-}
-
-export function Intro({ label, title, children }: { label?: string; title: string; children: ReactNode }) {
-  return <section className="page-intro">{label && <p className="eyebrow">{label}</p>}<h1>{title}</h1><div className="intro-copy">{children}</div></section>;
-}
-
-export function ProjectFlow({ title, steps }: { title: string; steps: string[] }) {
-  return <section className="surface diagram"><h2>{title}</h2><ol className="flow">{steps.map((step) => <li key={step}>{step}</li>)}</ol></section>;
-}
-
-export function ProjectNavigation({ current }: { current: Project }) {
-  return <nav aria-label="Project navigation" className="project-navigation">
-    <Link prefetch={false} className="button" href="/projects/">All projects</Link>
-    <ul>{projects.map((project) => <li key={project.slug}>
-      <Link prefetch={false} href={'/projects/' + project.slug + '/'} aria-current={project.slug === current.slug ? 'page' : undefined}>{project.title}</Link>
-    </li>)}</ul>
-  </nav>;
+export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
+  return <ul className="pr-list">{items.map(p => <li key={p.repo + p.number} className="pr">
+    <a href={pull(p)} aria-label={p.project + ' #' + p.number + ' · ' + say(lang,p.change)}>
+      <span className="pr-name"><b>{p.project}</b><span className="mono">#{p.number}</span></span>
+      <span className="pr-desc">{say(lang,p.change)}</span>
+      <span className={p.merged ? 'pr-status merged' : 'pr-status'}>
+        {p.merged ? <GitMerge/> : <GitPullRequest/>}
+        {p.merged ? (lang === 'zh' ? '已合并' : 'Merged') : (lang === 'zh' ? '已提交' : 'Submitted')}
+      </span>
+      <ArrowUpRight aria-hidden="true" className="pr-arrow"/>
+    </a>
+  </li>)}</ul>;
 }
