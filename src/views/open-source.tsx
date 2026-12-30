@@ -3,25 +3,28 @@ import { ArrowRight, ArrowUpRight, GitMerge } from 'lucide-react';
 import { Intro } from '../components/projects';
 import { ContributionBrowser } from '../components/filters';
 import { projects } from '../projects';
-import { community, contributions, observedOn, pull } from '../contributions';
-import { github, local, submissions } from '../site';
+import { community, contributions, observedOn, pull, stages, states } from '../contributions';
+import { github, local, say, submissions } from '../site';
 import type { Localized } from './info';
 
 export function OpenSource({lang}: Localized) {
   const zh = lang === 'zh';
   const count = contributions.length;
-  const mergedCount = contributions.filter(c => c.state === 'merged').length;
-  const draftCount = contributions.filter(c => c.state === 'draft').length;
-  const openCount = count - mergedCount - draftCount;
   const ownCount = projects.filter(p => p.access === 'public').length;
   const merged = contributions.find(c=>c.repo==='matraic/m3e')!;
   return <>
     <Intro label={zh?'作品与协作':'Projects and collaboration'} title={zh?'开源贡献':'Open source'}>
       <p>{zh
-        ? `向外部项目提交了 ${count} 个 PR，${mergedCount} 个已合并，${openCount} 个开放中${draftCount ? '，' + draftCount + ' 个为草稿' : ''}。下方也收录了我的 ${ownCount} 个公开项目和 ${community.length} 条社区记录。`
-        : `Of my ${count} upstream pull requests, ${mergedCount} merged and ${openCount} are open${draftCount ? ' with ' + draftCount + ' more in draft' : ''}. Explore my ${ownCount} public projects and ${community.length} community posts alongside the patches.`}</p>
+        ? `这里有我提交的 ${count} 个外部 PR、${ownCount} 个公开项目和 ${community.length} 条社区记录。按进度查看 PR，同一阶段按上游仓库星数从高到低排列。`
+        : `Explore ${count} upstream pull requests, ${ownCount} public projects and ${community.length} community posts. Within each stage, projects are ordered by upstream stars.`}</p>
+      <nav aria-label={zh?'按进度筛选外部 PR':'Filter upstream pull requests by stage'} className="pr-summary">
+        {stages.map(stage => <a key={stage} href={'?category='+stage+'#patches'} className={'stage-link '+stage}>
+          <span>{say(lang,states[stage])}<ArrowRight aria-hidden="true"/></span>
+          <strong>{contributions.filter(p=>p.state===stage).length}</strong>
+        </a>)}
+      </nav>
       <div className="links">
-        <a href="#patches">{zh?'全部记录':'All contributions'}<ArrowRight/></a>
+        <a href={local(lang,'/open-source/')+'#patches'}>{zh?'全部记录':'All contributions'}<ArrowRight/></a>
         <a href="?category=projects#patches">{zh?'试用工具':'Try the tools'}<ArrowRight/></a>
         <a href="?category=community#patches">{zh?'社区记录':'Community posts'}<ArrowRight/></a>
         <a href={github+'#contributions'}>{zh?'GitHub 贡献日历':'GitHub calendar'}<ArrowUpRight/></a>
@@ -51,7 +54,7 @@ export function OpenSource({lang}: Localized) {
         <p className="report-scope">{zh?'记录由 AI 编程助手使用合成数据复现，尚未独立复核。本条按问题报告列出。':'An AI coding assistant ran the synthetic reproduction. Independent verification is pending.'}</p>
         <div className="links">
           <a href="https://github.com/agentscope-ai/QwenPaw/issues/9554">QwenPaw #9554<ArrowUpRight/></a>
-          <span className="mono">★ 38,832 {zh?'上游星标':'upstream stars'} · <time dateTime={observedOn}>{observedOn}</time></span>
+          <span className="mono">★ 38,834 {zh?'上游星标':'upstream stars'} · <time dateTime={observedOn}>{observedOn}</time></span>
         </div>
       </div>
       <table>
@@ -62,7 +65,7 @@ export function OpenSource({lang}: Localized) {
     </section>
     <div className="section-head" id="patches"><h2>{zh?'贡献索引':'All contributions'}</h2>
       <a className="text-link" href={submissions}>{zh?'最新 PR':'Latest on GitHub'}<ArrowUpRight/></a></div>
-    <p className="explain">{zh?'这里按项目、PR 和社区发言逐条收录。GitHub 贡献日历另按账号活动统计。部分实现和回归测试使用了 OpenAI Codex 辅助。':'Each entry is a project, a pull request or a post. The GitHub calendar counts account activity separately. OpenAI Codex assisted with implementation and testing on several of these patches.'}</p>
+    <p className="explain">{zh?'“评审中”表示项目已添加 in-review 标签。“其他开放 PR”包括尚未合并、也没有该标签的非草稿。部分实现和回归测试使用了 OpenAI Codex 辅助。':'In review means the project applied its in-review label. Open PR groups the remaining non-draft requests. OpenAI Codex assisted with implementation and testing on several of these patches.'}</p>
     <ContributionBrowser lang={lang}/>
     <div className="under-grid"><a className="text-link" href="https://github.com/sat-06/PaperMindAI/issues/21#issuecomment-8196835778">{zh?'PaperMindAI 维护者反馈':'PaperMindAI feedback'}<ArrowUpRight/></a>
       <Link prefetch={false} href={local(lang,'/engineering/')} className="text-link">{zh?'交互式技术笔记':'Interactive notes'}<ArrowRight/></Link>

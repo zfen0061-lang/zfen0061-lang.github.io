@@ -89,7 +89,7 @@ export function ContributionBrowser({lang}: {lang: Lang}) {
   const matches = (...terms: string[]) => terms.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const patches = contributions.filter(c =>
     (!category || category === 'prs' || category === c.category || category === c.state) &&
-    matches(c.project, c.repo, '#' + c.number, ...c.change, ...states[c.state]));
+    matches(c.project, c.repo, '#' + c.number, c.issue ? '#' + c.issue : '', ...c.change, ...states[c.state]));
   const releases = projects.filter(p => p.access === 'public' && (!category || category === 'projects') &&
     matches(p.repo, ...p.title, ...p.summary, ...p.stack));
   const notes = community.filter(n => (!category || category === 'community') &&
@@ -118,6 +118,10 @@ export function ContributionBrowser({lang}: {lang: Lang}) {
       </label>
     </div>
     <Results lang={lang} count={patches.length + releases.length + notes.length} reset={() => {setCategory('');setQuery('');}}>
+      {patches.length > 0 && <section className="work-group">
+        <h3>{zh?'外部项目的 PR':'Upstream pull requests'} <span className="mono">{patches.length}</span></h3>
+        <PRList items={patches} lang={lang}/>
+      </section>}
       {releases.length > 0 && <section className="work-group">
         <h3>{zh?'原创公开项目':'My public projects'} <span className="mono">{releases.length}</span></h3>
         <ul className="release-list">{releases.map(p =>
@@ -132,10 +136,6 @@ export function ContributionBrowser({lang}: {lang: Lang}) {
             </div>
           </li>)}
         </ul>
-      </section>}
-      {patches.length > 0 && <section className="work-group">
-        <h3>{zh?'外部项目的 PR':'Upstream pull requests'} <span className="mono">{patches.length}</span></h3>
-        <PRList items={patches} lang={lang}/>
       </section>}
       {notes.length > 0 && <section className="work-group">
         <h3>{zh?'问题报告、复现与讨论':'Reports, reproductions and discussions'} <span className="mono">{notes.length}</span></h3>

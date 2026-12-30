@@ -163,3 +163,24 @@ html:lang(zh) .pr-desc { line-height:1.85 }
   .demo-strip a { padding:21px 0; gap:7px }
   .demo-strip a + a { border-left:none; border-top:1px solid var(--line) }
 }
+.pr-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; max-width:850px; margin-top:24px }
+.stage-link { border:1px solid var(--line); background:var(--card); border-radius:14px; padding:16px 18px }
+.stage-link span { display:flex; gap:8px; align-items:center; justify-content:space-between; color:var(--body); font-weight:750; font-size:14px }
+.stage-link svg { flex:none; width:16px; height:16px; color:var(--muted) }
+.stage-link strong { display:block; font-size:32px; line-height:1.25; margin-top:7px; color:var(--blue); font-variant-numeric:tabular-nums }
+.stage-link.merged { background:var(--purple-tint) }
+.stage-link.merged strong { color:var(--purple) }
+.stage-link.draft strong { color:var(--body) }
+.stage-link:is(:hover,:focus-visible) { border-color:var(--blue) }
+.pr > .pr-main { padding-bottom:12px }
+.pr-evidence { display:flex; align-items:center; flex-wrap:wrap; gap:4px 20px; padding:0 8px 17px }
+.pr-evidence a { display:inline-flex; gap:4px; align-items:center; font-weight:680; font-size:13px; min-height:28px; color:var(--blue) }
+.pr-evidence a:hover { text-decoration:underline; text-underline-offset:4px }
+.pr-evidence svg { width:14px; height:14px }
+@media(max-width:760px) {
+  .pr-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
+  .stage-link { padding:12px 14px }
+  .stage-link strong { font-size:26px; margin-top:3px }
+  .pr-evidence { padding-inline:3px; column-gap:14px }
+  .pr-evidence a { min-height:32px }
+}

@@ -15,7 +15,8 @@ export function Home({lang}: Localized) {
   const featured = ['knowledgeops-ai', 'framecue-studio', 'job-gap-agent', 'queueweave-llm', 'csv-keycheck', 'pytest-rollcall'];
   const highlights = featured.map(slug => projects.find(p => p.slug === slug)!);
   const demos = projects.filter(p => p.sample && p.demo);
-  const picks = ['M3E', 'Optimus UI', 'PaperMindAI', 'Orca', 'REA'].map(name => contributions.find(p => p.project === name)!);
+  const picks = contributions.slice(0,5);
+  const dialogFix = contributions.find(p => p.repo === 'matraic/m3e' && p.number === 222)!;
   const publicCount = projects.filter(p => p.access === 'public').length;
   const others = projects.filter(p => !featured.includes(p.slug));
   const read = projects.filter(p => p.access === 'private').length;
@@ -52,7 +53,7 @@ export function Home({lang}: Localized) {
         <h2>{zh?'三个人分十元，剩下的一分给谁？':'How do you split ¥10 three ways?'}</h2>
         <p>{zh?'试着分一笔水电费。按整分结算，核对谁该转给谁。':'Split a utility bill to the cent and see who pays whom in this Chinese demo.'}</p>
       </a>
-      <a href={pull(picks[0])}>
+      <a href={pull(dialogFix)}>
         <span className="eyebrow">M3E #222 · {zh?'已合并':'Merged'}<ArrowUpRight/></span>
         <h2>{zh?'只用键盘，能读完弹窗吗？':'Can you read the dialog with just a keyboard?'}</h2>
         <p>{zh?'查看已合并的修复和两项回归用例，42 个弹窗场景全部通过。':'See the fix and two new regression tests. All 42 dialog scenarios passed.'}</p>

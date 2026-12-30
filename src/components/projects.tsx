@@ -60,7 +60,7 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
   const zh = lang === 'zh';
   return <>
     <ul className="pr-list">{items.map(p => <li key={p.repo + p.number} className="pr">
-      <a href={pull(p)}>
+      <a className="pr-main" href={pull(p)}>
         <span className="pr-name"><b>{p.project}</b><span className="mono">#{p.number}</span>
           <span className="star-count mono"><Star aria-hidden="true"/>{p.stars.toLocaleString('en-US')} {zh?'星':'stars'}</span>
         </span>
@@ -72,6 +72,15 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
         </span>
         <ArrowUpRight aria-hidden="true" className="pr-arrow"/>
       </a>
+      <div className="pr-evidence">
+        {p.issue && <a href={'https://github.com/'+p.repo+'/issues/'+p.issue}>{zh?'原始问题':'Issue'} #{p.issue}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.repo === 'matraic/m3e' && p.number === 222 ? <a href="https://github.com/matraic/m3e/commit/57753340d6376dea0452f96e9f01eb8eba4c79c9">{zh?'主分支提交':'Commit on main'}<ArrowUpRight aria-hidden="true"/></a> :
+          <a href={pull(p)+'/files'}>{zh?'代码改动':'Changes'}<ArrowUpRight aria-hidden="true"/></a>}
+        {['stablyai/orca', 'spotify/luigi', 'sat-06/PaperMindAI'].includes(p.repo) && <a href={pull(p)+'/checks'}>{zh?'自动检查':'Checks'}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.repo === 'openng-org/optimus-ui' && <a href={pull(p)+'#issuecomment-8198686397'}>{zh?'评审意见':'Review feedback'}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.repo === 'sat-06/PaperMindAI' && <a href="https://github.com/sat-06/PaperMindAI/issues/21#issuecomment-8196835778">{zh?'维护者建议':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.repo === 'morluto/rea' && <a href="https://github.com/morluto/rea/blob/main/CONTRIBUTING.md#pull-request-ownership-and-readiness">{zh?'作者确认要求':'Author requirements'}<ArrowUpRight aria-hidden="true"/></a>}
+      </div>
     </li>)}</ul>
     <p className="star-context">{zh?'星数属于对应的上游仓库。星数和 PR 状态记录于 ':'Stars belong to the upstream repositories. Star counts and PR status recorded on '}
       <time dateTime={observedOn}>{observedOn}</time>{zh?'，点开各行查看最新进展。':'. Follow each link for live activity.'}</p>

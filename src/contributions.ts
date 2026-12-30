@@ -8,8 +8,8 @@ export const disciplines = {
 
 export const states = {
   merged: ['Merged', '已合并'],
-  open: ['Open PR', '开放中'],
   review: ['In review', '评审中'],
+  open: ['Open PR', '其他开放 PR'],
   draft: ['Draft', '草稿'],
 } satisfies Record<string, Words>;
 
@@ -21,10 +21,12 @@ export interface Contribution {
   change: Words;
   state: keyof typeof states;
   stars: number;
+  issue: number | null;
 }
 
 // GitHub stargazerCount on the upstream repositories, not stars on my forks.
 export const observedOn = '2026-12-30';
+export const stages = Object.keys(states) as Contribution['state'][];
 const upstreamStars = {
   'AlaSQL/alasql': 7304,
   'Choices-js/Choices': 6816,
@@ -40,98 +42,99 @@ const upstreamStars = {
   'made-in-common/taze': 4316,
   'matraic/m3e': 382,
   'mdx-js/mdx': 19916,
-  'morluto/rea': 516786,
+  'morluto/rea': 516841,
   'openng-org/optimus-ui': 878,
   'prompt-toolkit/python-prompt-toolkit': 10647,
   'pyparsing/pyparsing': 2498,
   'sat-06/PaperMindAI': 2,
   'spartan-ng/spartan': 3038,
   'sphinx-doc/sphinx': 8133,
-  'spotify/luigi': 18813,
-  'stablyai/orca': 225314,
+  'spotify/luigi': 18812,
+  'stablyai/orca': 225431,
   'wanasit/chrono': 5312,
 };
 
-function patch(project: string, repo: keyof typeof upstreamStars, number: number, category: Contribution['category'], en: string, zh: string, state: Contribution['state'] = 'open'): Contribution {
-  return { project, repo, number, category, change: [en, zh], state, stars: upstreamStars[repo] };
+function patch(project: string, repo: keyof typeof upstreamStars, number: number, issue: number | null, category: Contribution['category'], en: string, zh: string, state: Contribution['state'] = 'open'): Contribution {
+  return { project, repo, number, issue, category, change: [en, zh], state, stars: upstreamStars[repo] };
 }
 export const pull = (p: Contribution) => 'https://github.com/' + p.repo + '/pull/' + p.number;
 
 // A merged label needs evidence in the upstream repository. The linked PR is the live record.
-export const contributions = [
-  patch('M3E', 'matraic/m3e', 222, 'ui',
+export const contributions: Contribution[] = [
+  patch('M3E', 'matraic/m3e', 222, 219, 'ui',
     'Make overflowing dialog text reachable with Tab and Page Down when there is no focusable child.',
     '当长弹窗里没有可聚焦的子元素时，允许用户用 Tab 进入正文，再用翻页键滚动。', 'merged'),
-  patch('REA', 'morluto/rea', 26551, 'ui',
-    'Keep focused footer links visible under the language prompt on small screens. Checked at 320 × 540 with text at 125%.',
-    '修复语言提示条遮挡页脚焦点的问题，在 320 × 540 的窗口下放大文字到 125% 复测键盘导航。', 'draft'),
-  patch('Orca', 'stablyai/orca', 93592, 'tools',
+  patch('REA', 'morluto/rea', 26551, null, 'ui',
+    'Kept the footer link reachable by keyboard and click under all 26 language suggestions at 320 px. Author sign-off pending.',
+    '修复语言提示条遮挡页脚链接的问题。320 像素宽下实测 26 种语言提示，均可用键盘和鼠标访问。待作者确认。', 'draft'),
+  patch('Orca', 'stablyai/orca', 93592, 86002, 'tools',
     'Let busy hosts cap concurrent Git jobs across workspaces and reuse successful directory listings. Keep the existing defaults.',
     '允许同一主机上的多个工作区共用 Git 并发上限，复用成功获取的目录列表，保留原有默认行为。'),
-  patch('Apache ECharts', 'apache/echarts', 22125, 'ui',
-    'Refresh an open data view after a chart update while preserving unsaved edits.',
-    '图表更新后刷新已打开的数据视图，保留用户尚未保存的输入。'),
-  patch('PaperMindAI', 'sat-06/PaperMindAI', 44, 'data',
+  patch('Apache ECharts', 'apache/echarts', 22125, 12594, 'ui',
+    'Refresh the data view after chart updates while preserving unsaved edits. All five regression tests passed. Awaiting review.',
+    '图表更新后刷新已打开的数据视图，保留用户尚未保存的输入。5 项回归测试通过，等待评审。'),
+  patch('PaperMindAI', 'sat-06/PaperMindAI', 44, 21, 'data',
     'Mapped required pages to citation positions. With the revised synthetic papers, 7 of 8 questions had complete evidence at k = 3.',
     '按维护者意见补充合成论文与证据覆盖评测，逐一标注引用位置。取前三页时，8 道题中有 7 道证据齐全。'),
-  patch('Editor.js', 'codex-team/editor.js', 3125, 'ui',
+  patch('Editor.js', 'codex-team/editor.js', 3125, 2976, 'ui',
     'Anchor block controls to the first input with a layout box. Two new Cypress cases reproduced the positioning bug. All 11 passed after the fix.',
     '按首个有实际布局的输入框定位工具栏，避免隐藏字段把按钮推到页顶。两个新增场景复现问题，修复后 11 项 Cypress 测试全部通过。'),
-  patch('MDX', 'mdx-js/mdx', 2723, 'tools',
+  patch('MDX', 'mdx-js/mdx', 2723, 2722, 'tools',
     'Include exports added by recma plugins when compiling an MDX function body.',
     '编译为函数体时，把 recma 插件追加的导出也纳入最终结果。'),
-  patch('Spotify Luigi', 'spotify/luigi', 3559, 'tools',
+  patch('Spotify Luigi', 'spotify/luigi', 3559, 3036, 'tools',
     'Use Python’s streaming gzip on Windows and keep the target’s atomic write behavior intact.',
     'Windows 本地目标使用 Python 流式 gzip，同时保留原子写入语义。'),
-  patch('Chartist', 'chartist-js/chartist', 1571, 'ui',
+  patch('Chartist', 'chartist-js/chartist', 1571, 701, 'ui',
     'Draw bars from a custom baseline so a positive value can sit below its target.',
     '为柱状图增加可设置的基线，展示正数低于目标时的差额。'),
-  patch('AntV G2', 'antvis/G2', 8653, 'ui',
+  patch('AntV G2', 'antvis/G2', 8653, 5500, 'ui',
     'Align links to the visible edges of stacked bars when the maximum width limits the rendered bar.',
     '柱宽受限时，让堆叠柱之间的连接线贴合实际渲染边缘。'),
-  patch('Prompt Toolkit', 'prompt-toolkit/python-prompt-toolkit', 2230, 'tools',
+  patch('Prompt Toolkit', 'prompt-toolkit/python-prompt-toolkit', 2230, 1864, 'tools',
     'Offer a native directory separator on path completion without adding a second slash.',
     '路径补全可选追加本机目录分隔符，避免重复斜杠。'),
-  patch('Sphinx', 'sphinx-doc/sphinx', 15046, 'tools',
+  patch('Sphinx', 'sphinx-doc/sphinx', 15046, 9502, 'tools',
     'Keep Unicode letters and numbers when creating a default EPUB filename from a book title.',
     '从书名生成 EPUB 默认文件名时，保留中文等 Unicode 字母和数字。'),
-  patch('AlaSQL', 'AlaSQL/alasql', 3407, 'data',
+  patch('AlaSQL', 'AlaSQL/alasql', 3407, 3326, 'data',
     'Keep the parameter values bound when creating an index so later inserts use the same keys.',
     '保留索引创建时绑定的参数，使后续插入和已有行使用同一套键值。'),
-  patch('Choices.js', 'Choices-js/Choices', 1523, 'ui',
+  patch('Choices.js', 'Choices-js/Choices', 1523, 1348, 'ui',
     'Keep remove buttons outside listbox options in searchable multiple selects.',
     '多选搜索控件将删除按钮放到列表选项之外，改善辅助技术下的交互。'),
-  patch('Chrono', 'wanasit/chrono', 760, 'data',
+  patch('Chrono', 'wanasit/chrono', 760, 438, 'data',
     'Parse English dates such as “Monday after next” without dropping the time. The build and coverage checks passed.',
     '解析英语中的 “Monday after next”，保留紧随其后的时间。构建和覆盖率检查均已通过。'),
-  patch('autopep8', 'hhatto/autopep8', 888, 'tools',
+  patch('autopep8', 'hhatto/autopep8', 888, 241, 'tools',
     'Apply whole-file fixes when a line range covers every line, while respecting smaller selections.',
     '选区覆盖整份文件时执行全局修复，局部选区仍限制修改范围。'),
-  patch('taze', 'made-in-common/taze', 362, 'tools',
+  patch('taze', 'made-in-common/taze', 362, 206, 'tools',
     'Exclude named workspace catalogs from dependency updates across pnpm, Yarn and Bun.',
     '支持按名称排除 pnpm、Yarn 与 Bun 工作区的依赖目录。'),
-  patch('spartan', 'spartan-ng/spartan', 2007, 'ui',
+  patch('spartan', 'spartan-ng/spartan', 2007, 2006, 'ui',
     'Disable combobox options when the parent control is disabled.',
     '让组合框选项跟随父控件的禁用状态。'),
-  patch('pyparsing', 'pyparsing/pyparsing', 831, 'tools',
+  patch('pyparsing', 'pyparsing/pyparsing', 831, 525, 'tools',
     'Avoid copying the same grammar subtree repeatedly. An 80-level test went from 3,320 word copies to 81.',
     '减少语法子树重复复制。80 层嵌套用例中，词项复制调用从 3,320 次降到 81 次。'),
-  patch('Django Tables 2', 'jieter/django-tables2', 1078, 'ui',
+  patch('Django Tables 2', 'jieter/django-tables2', 1078, 908, 'ui',
     'Let tables and columns add custom HTML attributes to sortable header links.',
     '允许表格和列为表头排序链接设置自定义 HTML 属性。'),
-  patch('Django REST JSON:API', 'django-json-api/django-rest-framework-json-api', 1375, 'data',
+  patch('Django REST JSON:API', 'django-json-api/django-rest-framework-json-api', 1375, 1236, 'data',
     'Use serialized StringRelatedField values for relationship identifiers without another lookup.',
     '把序列化得到的 StringRelatedField 值用作关联标识，省去重复查询。'),
-  patch('Advanced Camera Card', 'dermotduffy/advanced-camera-card', 3043, 'ui',
+  patch('Advanced Camera Card', 'dermotduffy/advanced-camera-card', 3043, 2638, 'ui',
     'Keep the last media filter option clickable beyond the edge of a short drawer.',
     '调整媒体筛选下拉层，让较矮抽屉外的最后一个选项仍可点击。'),
-  patch('Optimus UI', 'openng-org/optimus-ui', 2664, 'ui',
+  patch('Optimus UI', 'openng-org/optimus-ui', 2664, 2662, 'ui',
     'Fixed right-to-left panel placement. After review, narrowed the patch and tested both directions during the opening animation.',
     '修复从右向左布局时浮层越界的问题。根据评审意见缩小改动范围，补测两种布局方向下的展开动画。', 'review'),
-  patch('Frictionless', 'frictionlessdata/frictionless-py', 1918, 'data',
+  patch('Frictionless', 'frictionlessdata/frictionless-py', 1918, 1849, 'data',
     'Preserve four-digit years such as 0001 through a calendar field round trip.',
     '读写日期字段时保留 0001 等四位年份，避免写回后丢失前导零。'),
-];
+].sort((a, b) => stages.indexOf(a.state) - stages.indexOf(b.state) ||
+  b.stars - a.stars || a.repo.localeCompare(b.repo));
 
 export interface CommunityNote {
   subject: string;
