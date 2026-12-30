@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, ArrowUpRight, GitMerge, GitPullRequest, LockKeyhole, FolderGit2, Star } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, GitMerge, GitPullRequest, GitPullRequestDraft, LockKeyhole, FolderGit2, Star } from 'lucide-react';
 import { fields, type Project } from '../projects';
-import { observedOn, pull, type Contribution } from '../contributions';
+import { observedOn, pull, states, type Contribution } from '../contributions';
 import { local, say, type Lang } from '../site';
 
 export function Intro({label, title, children}: {label: string; title: string; children: ReactNode}) {
@@ -65,9 +65,10 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
           <span className="star-count mono"><Star aria-hidden="true"/>{p.stars.toLocaleString('en-US')} {zh?'星':'stars'}</span>
         </span>
         <span className="pr-desc">{say(lang,p.change)}</span>
-        <span className={p.merged ? 'pr-status merged' : 'pr-status'}>
-          {p.merged ? <GitMerge aria-hidden="true"/> : <GitPullRequest aria-hidden="true"/>}
-          {p.merged ? (zh?'已合并':'Merged') : (zh?'未合并':'Open PR')}
+        <span className={'pr-status ' + p.state}>
+          {p.state === 'merged' ? <GitMerge aria-hidden="true"/> : p.state === 'draft'
+            ? <GitPullRequestDraft aria-hidden="true"/> : <GitPullRequest aria-hidden="true"/>}
+          {say(lang, states[p.state])}
         </span>
         <ArrowUpRight aria-hidden="true" className="pr-arrow"/>
       </a>

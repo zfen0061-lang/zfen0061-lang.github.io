@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, LockKeyhole, FolderGit2, CirclePla
 import { Access, TechList } from '../components/projects';
 import { EvidenceExample, FilingExample, LedgerExample } from '../components/walkthroughs';
 import { CopyUrl } from '../components/copy';
-import { demoUrl, fields, projects, repoUrl, type Project } from '../projects';
+import { demoUrl, fields, projects, repoUrl, sixMatchDemo, type Project } from '../projects';
 import { local, metadataFor, say, type Lang } from '../site';
 
 export type PageProps = {params: Promise<{slug: string}>};
@@ -85,6 +85,7 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
       <div className="chapters">
         {p.sample && <SampleTable lang={lang} sample={p.sample}/>}
         {p.sections.map(([title,body])=><section key={title[0]}><h2>{say(lang,title)}</h2><p>{say(lang,body)}</p></section>)}
+        {p.slug === 'csv-keycheck' && <a href={sixMatchDemo(lang)} className="btn filled">{zh?'挑战六对匹配':'Try the six-match challenge'}<ArrowUpRight/></a>}
       </div>
     </div>
     {image && <figure className="screenshot">

@@ -6,13 +6,20 @@ export const disciplines = {
   tools: ['Developer tools', '开发工具'],
 } satisfies Record<string, Words>;
 
+export const states = {
+  merged: ['Merged', '已合并'],
+  open: ['Open PR', '开放中'],
+  review: ['In review', '评审中'],
+  draft: ['Draft', '草稿'],
+} satisfies Record<string, Words>;
+
 export interface Contribution {
   project: string;
   repo: string;
   number: number;
   category: keyof typeof disciplines;
   change: Words;
-  merged: boolean;
+  state: keyof typeof states;
   stars: number;
 }
 
@@ -22,31 +29,31 @@ const upstreamStars = {
   'AlaSQL/alasql': 7304,
   'Choices-js/Choices': 6816,
   'antvis/G2': 12700,
-  'apache/echarts': 68113,
-  'chartist-js/chartist': 13471,
-  'codex-team/editor.js': 32032,
+  'apache/echarts': 68158,
+  'chartist-js/chartist': 13472,
+  'codex-team/editor.js': 32028,
   'dermotduffy/advanced-camera-card': 1253,
   'django-json-api/django-rest-framework-json-api': 1254,
   'frictionlessdata/frictionless-py': 870,
-  'hhatto/autopep8': 4654,
+  'hhatto/autopep8': 4653,
   'jieter/django-tables2': 2005,
-  'made-in-common/taze': 4315,
-  'matraic/m3e': 381,
-  'mdx-js/mdx': 19918,
-  'morluto/rea': 515470,
+  'made-in-common/taze': 4316,
+  'matraic/m3e': 382,
+  'mdx-js/mdx': 19916,
+  'morluto/rea': 516786,
   'openng-org/optimus-ui': 878,
   'prompt-toolkit/python-prompt-toolkit': 10647,
   'pyparsing/pyparsing': 2498,
   'sat-06/PaperMindAI': 2,
-  'spartan-ng/spartan': 3039,
-  'sphinx-doc/sphinx': 8132,
+  'spartan-ng/spartan': 3038,
+  'sphinx-doc/sphinx': 8133,
   'spotify/luigi': 18813,
-  'stablyai/orca': 222763,
+  'stablyai/orca': 225314,
   'wanasit/chrono': 5312,
 };
 
-function patch(project: string, repo: keyof typeof upstreamStars, number: number, category: Contribution['category'], en: string, zh: string, merged = false): Contribution {
-  return { project, repo, number, category, change: [en, zh], merged, stars: upstreamStars[repo] };
+function patch(project: string, repo: keyof typeof upstreamStars, number: number, category: Contribution['category'], en: string, zh: string, state: Contribution['state'] = 'open'): Contribution {
+  return { project, repo, number, category, change: [en, zh], state, stars: upstreamStars[repo] };
 }
 export const pull = (p: Contribution) => 'https://github.com/' + p.repo + '/pull/' + p.number;
 
@@ -54,10 +61,10 @@ export const pull = (p: Contribution) => 'https://github.com/' + p.repo + '/pull
 export const contributions = [
   patch('M3E', 'matraic/m3e', 222, 'ui',
     'Make overflowing dialog text reachable with Tab and Page Down when there is no focusable child.',
-    '当长弹窗里没有可聚焦的子元素时，允许用户用 Tab 进入正文，再用翻页键滚动。', true),
+    '当长弹窗里没有可聚焦的子元素时，允许用户用 Tab 进入正文，再用翻页键滚动。', 'merged'),
   patch('REA', 'morluto/rea', 26551, 'ui',
     'Keep focused footer links visible under the language prompt on small screens. Checked at 320 × 540 with text at 125%.',
-    '修复语言提示条遮挡页脚焦点的问题，在 320 × 540 的窗口下放大文字到 125% 复测键盘导航。'),
+    '修复语言提示条遮挡页脚焦点的问题，在 320 × 540 的窗口下放大文字到 125% 复测键盘导航。', 'draft'),
   patch('Orca', 'stablyai/orca', 93592, 'tools',
     'Let busy hosts cap concurrent Git jobs across workspaces and reuse successful directory listings. Keep the existing defaults.',
     '允许同一主机上的多个工作区共用 Git 并发上限，复用成功获取的目录列表，保留原有默认行为。'),
@@ -65,8 +72,8 @@ export const contributions = [
     'Refresh an open data view after a chart update while preserving unsaved edits.',
     '图表更新后刷新已打开的数据视图，保留用户尚未保存的输入。'),
   patch('PaperMindAI', 'sat-06/PaperMindAI', 44, 'data',
-    'Benchmark evidence retrieval offline and show why a relevant first hit can still miss a necessary source.',
-    '加入离线证据检索评测，定位第一条结果正确却遗漏另一份关键材料的情况。'),
+    'Mapped required pages to citation positions. With the revised synthetic papers, 7 of 8 questions had complete evidence at k = 3.',
+    '按维护者意见补充合成论文与证据覆盖评测，逐一标注引用位置。取前三页时，8 道题中有 7 道证据齐全。'),
   patch('Editor.js', 'codex-team/editor.js', 3125, 'ui',
     'Anchor block controls to the first input with a layout box. Two new Cypress cases reproduced the positioning bug. All 11 passed after the fix.',
     '按首个有实际布局的输入框定位工具栏，避免隐藏字段把按钮推到页顶。两个新增场景复现问题，修复后 11 项 Cypress 测试全部通过。'),
@@ -95,8 +102,8 @@ export const contributions = [
     'Keep remove buttons outside listbox options in searchable multiple selects.',
     '多选搜索控件将删除按钮放到列表选项之外，改善辅助技术下的交互。'),
   patch('Chrono', 'wanasit/chrono', 760, 'data',
-    'Parse English dates such as “Monday after next” and keep the following time attached.',
-    '解析英语中的 “Monday after next”，并正确合并后面的时间。'),
+    'Parse English dates such as “Monday after next” without dropping the time. The build and coverage checks passed.',
+    '解析英语中的 “Monday after next”，保留紧随其后的时间。构建和覆盖率检查均已通过。'),
   patch('autopep8', 'hhatto/autopep8', 888, 'tools',
     'Apply whole-file fixes when a line range covers every line, while respecting smaller selections.',
     '选区覆盖整份文件时执行全局修复，局部选区仍限制修改范围。'),
@@ -119,9 +126,49 @@ export const contributions = [
     'Keep the last media filter option clickable beyond the edge of a short drawer.',
     '调整媒体筛选下拉层，让较矮抽屉外的最后一个选项仍可点击。'),
   patch('Optimus UI', 'openng-org/optimus-ui', 2664, 'ui',
-    'Position right-to-left overlays from the correct edge and keep panels inside the viewport.',
-    '从正确的起始边计算从右向左界面的浮层位置，防止面板越界。'),
+    'Fixed right-to-left panel placement. After review, narrowed the patch and tested both directions during the opening animation.',
+    '修复从右向左布局时浮层越界的问题。根据评审意见缩小改动范围，补测两种布局方向下的展开动画。', 'review'),
   patch('Frictionless', 'frictionlessdata/frictionless-py', 1918, 'data',
     'Preserve four-digit years such as 0001 through a calendar field round trip.',
     '读写日期字段时保留 0001 等四位年份，避免写回后丢失前导零。'),
+];
+
+export interface CommunityNote {
+  subject: string;
+  kind: Words;
+  detail: Words;
+  url: string;
+}
+
+export const community: CommunityNote[] = [
+  {
+    subject: 'QwenPaw #9554', kind: ['Bug report', '问题报告'],
+    detail: ['Reproduced a notification that went missing once 500 newer records filled the scheduler’s lookup window.', '对比 499 和 500 条失效记录，复现有效通知连续三轮无法送达。'],
+    url: 'https://github.com/agentscope-ai/QwenPaw/issues/9554',
+  },
+  {
+    subject: 'Hello-Agents #542', kind: ['Issue comment', '问题复现'],
+    detail: ['Used a mock forecast to trace an invented temperature from the backend to the itinerary.', '用模拟天气数据追踪错误温度，核对后端结果和行程页面。'],
+    url: 'https://github.com/datawhalechina/hello-agents/issues/542#issuecomment-8190831108',
+  },
+  {
+    subject: 'Hello-Agents #1129', kind: ['PR comment', '补充用例'],
+    detail: ['Found a multiline note that breaks the next session’s Markdown header and shared a regression case.', '复现多行笔记破坏 Markdown 文件头、跨会话丢失上下文的情况，提供回归用例。'],
+    url: 'https://github.com/datawhalechina/hello-agents/pull/1129#issuecomment-8190822996',
+  },
+  {
+    subject: 'Orca #6231', kind: ['Discussion', '讨论回复'],
+    detail: ['Explained how to set separate Chinese fallback fonts for the interface and terminal.', '说明如何分别为界面和终端配置中文回退字体。'],
+    url: 'https://github.com/stablyai/orca/discussions/6231#discussioncomment-20884344',
+  },
+  {
+    subject: 'Orca #7833', kind: ['Discussion', '讨论回复'],
+    detail: ['Outlined a way to amend an unshared commit without editing its message.', '说明如何在不改提交说明的前提下补充尚未推送的本地提交。'],
+    url: 'https://github.com/stablyai/orca/discussions/7833#discussioncomment-20884411',
+  },
+  {
+    subject: 'workmux #409', kind: ['Discussion', '讨论回复'],
+    detail: ['Suggested using tracked manifests to separate host and guest build directories before the first install.', '建议用受版本管理的清单文件定位依赖目录，在首次安装前隔离宿主机与虚拟机的构建产物。'],
+    url: 'https://github.com/raine/workmux/discussions/409#discussioncomment-20884401',
+  },
 ];

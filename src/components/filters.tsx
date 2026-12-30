@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Search, X } from 'lucide-react';
-import { fields, projects } from '../projects';
-import { contributions, disciplines } from '../contributions';
-import { say, type Lang } from '../site';
+import Link from 'next/link';
+import { ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
+import { demoUrl, fields, projects, repoUrl } from '../projects';
+import { community, contributions, disciplines, states } from '../contributions';
+import { local, say, type Lang } from '../site';
 import { ProjectCard, PRList } from './projects';
 
 function useFilter(name: string) {
@@ -84,19 +85,67 @@ export function ProjectBrowser({lang}: {lang: Lang}) {
 export function ContributionBrowser({lang}: {lang: Lang}) {
   const [category, setCategory] = useFilter('category');
   const [query, setQuery] = useFilter('q');
-  const zh = lang==='zh';
-  const values = contributions.filter(c => (!category || category === c.category || (category === 'merged' && c.merged)) &&
-    [c.project,c.repo,'#'+c.number,...c.change].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const zh = lang === 'zh';
+  const matches = (...terms: string[]) => terms.join(' ').toLowerCase().includes(query.trim().toLowerCase());
+  const patches = contributions.filter(c =>
+    (!category || category === 'prs' || category === c.category || category === c.state) &&
+    matches(c.project, c.repo, '#' + c.number, ...c.change, ...states[c.state]));
+  const releases = projects.filter(p => p.access === 'public' && (!category || category === 'projects') &&
+    matches(p.repo, ...p.title, ...p.summary, ...p.stack));
+  const notes = community.filter(n => (!category || category === 'community') &&
+    matches(n.subject, ...n.detail, ...n.kind, n.url));
   return <>
-    <div className="search-tools requires-js">
-      <Find lang={lang} placeholder={zh?'搜索项目或 PR 编号':'Search project or PR'} value={query} change={setQuery}/>
+    <div className="search-tools work-tools requires-js">
+      <Find lang={lang} placeholder={zh?'搜索项目、问题或编号':'Search projects, topics or numbers'} value={query} change={setQuery}/>
       <Filters label={zh?'贡献类型':'Contribution type'} value={category} onSelect={setCategory} list={[
-        ['', zh?'全部':'All'], ['merged',zh?'已合并':'Merged'],
-        ...Object.entries(disciplines).map(([id,words]): [string,string] => [id,say(lang,words)])
+        ['', zh?'全部':'All'], ['projects',zh?'原创项目':'Projects'], ['prs',zh?'外部 PR':'Pull requests'],
+        ['merged',zh?'已合并':'Merged'], ['community',zh?'社区记录':'Community']
       ]}/>
+      <label className="field">
+        <select aria-label={zh?'按 PR 状态或领域筛选':'PR status or discipline'}
+          value={category} onChange={e => setCategory(e.target.value)}>
+          <option value="">{zh?'全部记录':'All records'}</option>
+          <option value="projects">{zh?'原创项目':'Public projects'}</option>
+          <option value="community">{zh?'社区记录':'Community posts'}</option>
+          <option value="prs">{zh?'全部外部 PR':'All upstream PRs'}</option>
+          <optgroup label={zh?'PR 状态':'Status'}>
+            {Object.entries(states).map(([id,words]) => <option key={id} value={id}>{say(lang,words)}</option>)}
+          </optgroup>
+          <optgroup label={zh?'PR 领域':'Discipline'}>
+            {Object.entries(disciplines).map(([id,words]) => <option key={id} value={id}>{say(lang,words)}</option>)}
+          </optgroup>
+        </select>
+      </label>
     </div>
-    <Results lang={lang} count={values.length} reset={() => {setCategory('');setQuery('');}}>
-      <PRList items={values} lang={lang}/>
+    <Results lang={lang} count={patches.length + releases.length + notes.length} reset={() => {setCategory('');setQuery('');}}>
+      {releases.length > 0 && <section className="work-group">
+        <h3>{zh?'原创公开项目':'My public projects'} <span className="mono">{releases.length}</span></h3>
+        <ul className="release-list">{releases.map(p =>
+          <li key={p.slug}>
+            <div>
+              <Link prefetch={false} href={local(lang, '/projects/' + p.slug + '/')}>{say(lang,p.title)}<ArrowRight/></Link>
+              <p>{say(lang,p.summary)}</p>
+            </div>
+            <div className="links">
+              {p.demo && <a href={demoUrl(lang,p.demo)}>{say(lang,p.demo[0])}<ArrowUpRight/></a>}
+              <a href={repoUrl(p)} aria-label={p.repo + ' · GitHub'}>GitHub<ArrowUpRight/></a>
+            </div>
+          </li>)}
+        </ul>
+      </section>}
+      {patches.length > 0 && <section className="work-group">
+        <h3>{zh?'外部项目的 PR':'Upstream pull requests'} <span className="mono">{patches.length}</span></h3>
+        <PRList items={patches} lang={lang}/>
+      </section>}
+      {notes.length > 0 && <section className="work-group">
+        <h3>{zh?'问题报告、复现与讨论':'Reports, reproductions and discussions'} <span className="mono">{notes.length}</span></h3>
+        <ul className="community-list">{notes.map(n => <li key={n.url}>
+          <a href={n.url}>
+            <span><b>{n.subject}</b><small>{say(lang,n.kind)}</small></span>
+            <span className="pr-desc">{say(lang,n.detail)}</span><ArrowUpRight aria-hidden="true"/>
+          </a>
+        </li>)}</ul>
+      </section>}
     </Results>
   </>;
 }

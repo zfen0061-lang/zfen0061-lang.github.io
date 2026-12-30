@@ -36,6 +36,9 @@ export function demoUrl(lang: Lang, [,url]: NonNullable<Project['demo']>) {
   return typeof url === 'string' ? url : say(lang,url);
 }
 
+export const sixMatchDemo = (lang: Lang) => 'https://zfen0061-lang.github.io/csv-keycheck/six/?lang=' + lang;
+export const expenseDemo = 'https://w-6ts0xkfp.24hw.cn/i3to4U-wbDC2';
+
 export const projects: Project[] = [
   {
     slug: 'quantlab', repo: 'QuantLab', title: ['QuantLab', 'QuantLab 量化实验室'],
@@ -158,9 +161,10 @@ export const projects: Project[] = [
       [['Count pairs without building the join', '不必生成整张合并表'], ['I group rows by the value the conversion would produce. For each group, I multiply the row counts from the two files and subtract the pairs that already matched as text. This keeps legitimate repeats in the baseline and avoids generating every possible pair just to count them.', '我按模拟转换后的值分组。每组用左表行数乘以右表行数，再减去原文就能匹配的行对数。这样能保留同一客户多笔订单的正常关联，也不用把所有可能的组合逐条写进内存。']],
       [['Check the result in Excel', '用桌面版 Excel 复验'], ['I opened the sample CSVs in Excel 16.0 build 20625 and counted 14 matching pairs in the imported data. In a separate XLSX export, Excel read all 13 test values as text, including 00123 and =1+1. Actual CSV import settings can differ. If digits were already lost, start from the original file.', '在桌面版 Excel 16.0（内部版本 20625）里打开样例 CSV 后，按实际读到的值配对，结果也是 14 对。另一次测试中，导出的 XLSX 里 13 个测试值都保持为文本，包括 00123 和 =1+1。不同的导入设置可能改变结果。已经丢失的数字无法恢复，需要找回原始文件。']],
       [['Review the rows offline', '在本机逐行复查'], ['The offline page and Node.js CLI share one counting engine. I made the workbook writer read every cell back and compare it with the expected text. A separate review sheet lists each flagged ID with its source line and the number of extra partners. The shareable report keeps only the model and totals.', '离线网页和 Node.js 命令行共用一套计数逻辑。我给工作簿导出加了逐格回读核对。单独下载的核对清单列出要检查的编号、原文件行号以及多配的次数。用于分享的统计报告只保留模型名称和汇总数字。']],
+      [['Six matches. Which two are wrong?', '同样匹配了六对，哪两对错了？'], ['In the matching challenge, order IDs 01 and 1 are different orders. As region codes they refer to the same place. A text-only join returns six pairs, including two wrong ones. Checking the type of ID and comparing each pair of source rows finds all six correctly.', '在这个练习里，订单 01 和 1 是两笔订单，地区码 01 和 1 却指向同一地区。只比较文本的方案返回六对记录，其中两对错配、两对漏配。按编号类型分别制定规则，再逐对核对来源行，六对才能全部匹配正确。']],
     ],
     demo: [['Try the sample join','试合并两张表'], ['https://zfen0061-lang.github.io/csv-keycheck/?lang=en&demo=join','https://zfen0061-lang.github.io/csv-keycheck/?lang=zh&demo=join']],
-    resources: [[['Sample files','示例文件'], '/tree/main/samples'], [['Download offline','下载离线版'], '/releases/latest'], [['Verification','复验步骤'], '/blob/main/docs/verification.md'], [['Report a mismatch','反馈误配案例'], '/issues/new?template=feedback.md']],
+    resources: [[['Scoring code','评分器源码'], '/tree/main/lab'], [['Sample files','示例文件'], '/tree/main/samples'], [['Download offline','下载离线版'], '/releases/latest'], [['Verification','复验步骤'], '/blob/main/docs/verification.md'], [['Report a mismatch','反馈误配案例'], '/issues/new?template=feedback.md']],
   },
   {
     slug: 'pytest-rollcall', repo: 'pytest-rollcall', title: ['pytest-rollcall', 'pytest-rollcall 测试遗漏检查'],

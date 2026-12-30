@@ -18,12 +18,14 @@ export function Engineering({lang}: Localized) {
     </nav>
     <article className="note" id="retrieval">
       <div>
-        <p className="eyebrow">01 / PaperMindAI</p>
+        <p className="eyebrow">01 / PaperMindAI · {zh?'初版样例':'Original fixture'}</p>
         <h2>{zh?'第一条结果正确，为什么证据还不够？':'What can a perfect first hit miss?'}</h2>
         <p>{zh?'有一道题要求比较两项公交研究。乡村研究没有覆盖周末，城市研究只跟踪了两周。结果第一名找到了乡村研究，城市研究却排在第四名。':'One question asks about two bus studies. The rural study left out weekends. The city study lasted only two weeks. Search found the rural study first and the city study fourth.'}</p>
         <p>{zh?'平均倒数排名只看第一条相关结果。证据召回率则逐题计算必需页面中找回了多少。取前三页时，七题拿到全部证据，一题只找到一半，所以平均值是 93.75%。':'Mean reciprocal rank rewards the first relevant result. Evidence recall checks how many required pages are present. At k = 3, seven questions have all their evidence and one has half. That gives 93.75% mean recall.'}</p>
         <p>{zh?'这组基准只有九页虚构材料和八个问题，适合比较指标的差异。它无法估计真实论文问答的准确率。':'The benchmark uses nine synthetic pages and eight questions. It illustrates a metric blind spot. Measuring answer accuracy on real papers would require a different test.'}</p>
-        <div className="links"><a href="https://github.com/sat-06/PaperMindAI/pull/44">PR #44<ArrowUpRight/></a>
+        <p>{zh?'下方互动用的是初版样例。收到维护者反馈后，我把材料改成论文中的方法、结果与局限段落，并记录每份所需证据在引用列表中的位置。新版取前三页有 7 题证据齐全，取前六页则 8 题齐全，但证据精确率从 37.50% 降至 20.83%。':'The interactive example uses the original fixture. After review, I added synthetic methods, results and limitations sections and mapped required pages to citation positions. With the new fixture, increasing k from 3 to 6 covered every required page for 8 questions instead of 7. Evidence precision fell from 37.50% to 20.83%.'}</p>
+        <div className="links"><a href="https://github.com/zfen0061-lang/PaperMindAI/commit/ef35b958407bd22dd5e82a73c5f2047b8380079c">{zh?'新版评测':'Revised benchmark'}<ArrowUpRight/></a>
+          <a href="https://github.com/sat-06/PaperMindAI/pull/44">PR #44<ArrowUpRight/></a>
           <a href="https://github.com/sat-06/PaperMindAI/issues/21#issuecomment-8189896328">{zh?'Linux 复现':'Linux reproduction'}<ArrowUpRight/></a>
           <a href={github+'/PaperMindAI/blob/2dbd751b37e167a39de5e97c4f4468ed47fdc320/backend/scripts/retrieval_cases.json'}>{zh?'标注题集':'Labels'}<ArrowUpRight/></a></div>
       </div>
