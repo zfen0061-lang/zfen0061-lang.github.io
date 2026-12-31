@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, LockKeyhole, FolderGit2, CirclePla
 import { Access, TechList } from '../components/projects';
 import { EvidenceExample, FilingExample, LedgerExample } from '../components/walkthroughs';
 import { CopyUrl } from '../components/copy';
-import { demoUrl, fields, projects, repoUrl, sixMatchDemo, type Project } from '../projects';
+import { demoUrl, fields, junitDemo, projects, repoUrl, sixMatchDemo, type Project } from '../projects';
 import { local, metadataFor, say, type Lang } from '../site';
 
 export type PageProps = {params: Promise<{slug: string}>};
@@ -63,6 +63,7 @@ export function ProjectArticle({lang,slug}:{lang: Lang; slug: string}) {
         <TechList items={p.stack}/>
         <div className="actions">
           {p.demo && <a className="btn filled" href={demoHref} target="_blank" rel="noopener noreferrer"><CirclePlay/>{say(lang,p.demo[0])}<ArrowUpRight/></a>}
+          {slug === 'pytest-rollcall' && <a className="btn" href={junitDemo(lang)} target="_blank" rel="noopener noreferrer">{zh?'对比 JUnit XML':'Compare JUnit XML'}<ArrowUpRight/></a>}
           {locked ? <a className="btn filled" href={example?'#example':'#case'}>{example ? (zh?'体验交互示例':'Try an example') : (zh?'阅读技术介绍':'Read case study')}<ArrowRight/></a> :
             <a className={p.demo ? 'btn' : 'btn filled'} href={url}>{zh?'查看源码':'View source'}<ArrowUpRight/></a>}
           {locked && <a href="#repository" className="text-link"><LockKeyhole/>{zh?'仓库地址':'Repository details'}</a>}

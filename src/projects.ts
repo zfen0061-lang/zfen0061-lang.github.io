@@ -36,6 +36,8 @@ export function demoUrl(lang: Lang, [,url]: NonNullable<Project['demo']>) {
   return typeof url === 'string' ? url : say(lang,url);
 }
 
+export const queueReplay = (lang: Lang) => 'https://zfen0061-lang.github.io/queueweave-llm/#replay=azure-later&lang=' + lang + '&workers=12&chat=24';
+export const junitDemo = (lang: Lang) => 'https://zfen0061-lang.github.io/pytest-rollcall/junit/#' + lang;
 export const sixMatchDemo = (lang: Lang) => 'https://zfen0061-lang.github.io/csv-keycheck/six/?lang=' + lang;
 export const expenseDemo = 'https://w-6ts0xkfp.24hw.cn/i3to4U-wbDC2';
 
@@ -129,17 +131,17 @@ export const projects: Project[] = [
     slug: 'queueweave-llm', repo: 'queueweave-llm', title: ['QueueWeave LLM', 'QueueWeave LLM'],
     access: 'public', field: 'systems', stage: ['Interactive lab', '交互实验'],
     summary: ['Change how chat and code requests share a queue. Compare first-token latency, missed deadlines and rejections side by side.', '调节聊天与代码任务的调度权重，比较首个词元的等待时间、达标数和拒绝数。'],
-    lead: ['A limited pool of workers serves chat and code requests. Can a scheduler deliver more first outputs within 500 ms while keeping at least as many chat hits as FIFO? Change the weights in the playground and follow the cost of each choice.', '对话和代码请求共享有限的工作线程。在不减少对话达标数的前提下，能否让更多请求在 500 毫秒内收到首次输出？在浏览器里调节权重，观察选择的代价。'],
+    lead: ['Would you trade 612 chat hits for 65 more hits overall? Replay 3,921 public arrivals with simulated service times. Choose “Try chat weight 1” to compare it with weight 24. A hit requires a first token within 500 ms and eventual completion.', '总达标数多 65 条，对话达标数却少 612 条，你会怎么选？打开 3,921 条公开请求的模拟回放，点「试试对话权重 1」，和权重 24 比较。达标要求 500 毫秒内收到首次输出且请求最终完成。'],
     stack: ['Go', 'WebAssembly', 'SSE', 'HTTP'],
     flow: [['Replay arrivals','重放请求'], ['Set weights','分配权重'], ['Schedule work','调度任务'], ['Compare costs','比较代价']],
     metric: ['3,921', ['requests in the browser replay', '个请求可直接在浏览器回放']],
     finding: ['On a later block, the selected policy gained 457 hits over FIFO. It also rejected 108 more requests, and the p95 time to first output for completed requests rose from 4,215 to 9,019 ms.', '在后续验证窗口，选出的策略比 FIFO 多达标 457 次，也多拒绝 108 次。完成请求的首个输出耗时 P95 从 4,215 毫秒升至 9,019 毫秒。'],
     sections: [
-      [['Hold the arrivals fixed', '保持到达序列一致'], ['The browser, CLI and local service share a Go scheduler. Each policy sees the same public Azure arrival times and token counts. Service durations are simulated. A hit requires a timely first output and eventual completion.', '浏览器、命令行和本机服务共用 Go 调度内核。不同策略重放相同的 Azure 公开到达时间与词元数，服务时长由公式模拟。首次输出在时限内且最终完成，才算一次达标。']],
+      [['Hold the arrivals fixed', '保持到达序列一致'], ['The browser, CLI and local service share a Go scheduler. Each policy sees the same public Azure arrival times and token counts. Share copies a link that reruns the preset. Imported files and settings carried over from them cannot generate links.', '浏览器、命令行和本机服务共用 Go 调度内核。不同策略重放相同的 Azure 公开到达时间与词元数，点「分享」可复制链接，让对方重放同一组设置。导入文件和沿用其参数的实验不会生成链接。']],
       [['Whose latency improves?', '谁得到了更快的响应？'], ['Equal-weight deficit round robin gave 1,709 total hits, but only 888 chat hits. FIFO gave 1,037 chat hits. A 24 to 1 weight chosen on earlier data reached 1,500 chat hits and 1,644 total in the later window. The extra rejections and longer tail matter too.', '等权赤字轮询一共达标 1,709 次，但对话只有 888 次，低于 FIFO 的 1,037 次。用更早窗口选出的 24 比 1 权重，在验证窗口达到 1,500 次对话达标、总计 1,644 次。对比时还要计入拒绝数和长尾时延。']],
       [['Separate replay from streaming', '分开验证调度与流式传输'], ['The browser replay runs as WebAssembly. A separate loopback service streams numbered events with SSE to exercise cancellation, overload and slow readers. These experiments measure queue behavior under stated assumptions. They provide no GPU throughput estimate.', '浏览器用 WebAssembly 运行回放。另一个本机服务通过 SSE 传输编号事件，测试取消、过载和慢客户端。实验说明给定假设下的排队行为，不能用于推断 GPU 吞吐。']],
     ],
-    demo: [['Try the scheduler','调度实验'], 'https://zfen0061-lang.github.io/queueweave-llm/'],
+    demo: [['Replay 3,921 arrivals','重放 3,921 条请求'], [queueReplay('en'),queueReplay('zh')]],
     resources: [[['Results','实验记录'], '/blob/main/docs/verification.md'], [['Decision table','候选策略'], '/blob/main/evidence/decision.txt']],
   },
   {
@@ -157,10 +159,10 @@ export const projects: Project[] = [
     },
     finding: ['The IDs 1234567890123451 and 1234567890123459 differ in the final digit. The 15-digit model maps both to 1234567890123450. JavaScript Number keeps these two integers distinct.', '1234567890123451 和 1234567890123459 只有末位不同。在 15 位有效数字模型下，两者都变成 1234567890123450。JavaScript 的 Number 仍能区分这两个整数。'],
     sections: [
-      [['Trace a mismatch to its source', '顺着行号回查一对误配'], ['Look at line 2 in each sample file. The order ID is 00123, but shipment S1 references 123. Both numeric models match them. The exact text match for that order is S2 on line 3. The report keeps both source lines so you can check what changed.', '打开两个样例文件的第 2 行。订单号是 00123，发货记录 S1 引用的却是 123。两种数字模型都会把这两行配成一对。按原文查找，真正对应这笔订单的是第 3 行的 S2。报告保留两边的源文件行号，方便逐条回查。']],
+      [['Trace a mismatch to its source', '顺着行号回查一对误配'], ['Choose “See extra pairs” to inspect all six new matches. The first match links order 00123 on line 2 to shipment S1 for order 123 on line 2 of the other file. The exact text match is S2 on line 3. Export up to 20,000 pairs as XLSX or page through larger results.', '点「逐对查看」核对多出的 6 对。第一对来自两张表各自的第 2 行，订单号是 00123，发货记录 S1 引用的却是 123。按原文匹配，正确的是第 3 行的 S2。最多可导出 2 万对到 XLSX，更多结果可直接翻页查看。']],
       [['Count pairs without building the join', '不必生成整张合并表'], ['I group rows by the value the conversion would produce. For each group, I multiply the row counts from the two files and subtract the pairs that already matched as text. This keeps legitimate repeats in the baseline and avoids generating every possible pair just to count them.', '我按模拟转换后的值分组。每组用左表行数乘以右表行数，再减去原文就能匹配的行对数。这样能保留同一客户多笔订单的正常关联，也不用把所有可能的组合逐条写进内存。']],
       [['Check the result in Excel', '用桌面版 Excel 复验'], ['I opened the sample CSVs in Excel 16.0 build 20625 and counted 14 matching pairs in the imported data. In a separate XLSX export, Excel read all 13 test values as text, including 00123 and =1+1. Actual CSV import settings can differ. If digits were already lost, start from the original file.', '在桌面版 Excel 16.0（内部版本 20625）里打开样例 CSV 后，按实际读到的值配对，结果也是 14 对。另一次测试中，导出的 XLSX 里 13 个测试值都保持为文本，包括 00123 和 =1+1。不同的导入设置可能改变结果。已经丢失的数字无法恢复，需要找回原始文件。']],
-      [['Review the rows offline', '在本机逐行复查'], ['The offline page and Node.js CLI share one counting engine. I made the workbook writer read every cell back and compare it with the expected text. A separate review sheet lists each flagged ID with its source line and the number of extra partners. The shareable report keeps only the model and totals.', '离线网页和 Node.js 命令行共用一套计数逻辑。我给工作簿导出加了逐格回读核对。单独下载的核对清单列出要检查的编号、原文件行号以及多配的次数。用于分享的统计报告只保留模型名称和汇总数字。']],
+      [['Review the rows offline', '在本机逐行复查'], ['The offline page and Node.js CLI share one counting engine. I made the workbook writer read every cell back and compare it with the expected text. A separate review sheet lists each flagged ID with its source line and the number of extra partners. The counts report includes the model, grouping mode and totals. “Share example” copies only a question and a public sample link.', '离线网页和 Node.js 命令行共用一套计数逻辑。我给工作簿导出加了逐格回读核对。单独下载的核对清单列出要检查的编号、原文件行号以及多配的次数。统计报告保留模型、分组模式和汇总数字。「分享示例」只复制问题和公开样例链接。']],
       [['Six matches. Which two are wrong?', '同样匹配了六对，哪两对错了？'], ['In the matching challenge, order IDs 01 and 1 are different orders. As region codes they refer to the same place. A text-only join returns six pairs, including two wrong ones. Checking the type of ID and comparing each pair of source rows finds all six correctly.', '在这个练习里，订单 01 和 1 是两笔订单，地区码 01 和 1 却指向同一地区。只比较文本的方案返回六对记录，其中两对错配、两对漏配。按编号类型分别制定规则，再逐对核对来源行，六对才能全部匹配正确。']],
     ],
     demo: [['Try the sample join','试合并两张表'], ['https://zfen0061-lang.github.io/csv-keycheck/?lang=en&demo=join','https://zfen0061-lang.github.io/csv-keycheck/?lang=zh&demo=join']],
@@ -171,7 +173,7 @@ export const projects: Project[] = [
     access: 'public', field: 'systems', stage: ['CLI & interactive report', '命令行工具 · 在线报告'],
     summary: ['Two pytest runs each passed 60 tests. Find the 10 that never ran in a 100-test suite and run just those cases.', '两次 pytest 各通过 60 项，100 项里为什么还漏了 10 项？按用例 ID 对齐多轮记录，找出遗漏并单独补跑。'],
     lead: ['A developer and an AI assistant can each run a different subset and both see a green result. Rollcall records which tests ran, identifies overlap and flags results that predate a source change. The report works offline in English and Chinese.', '开发者和 AI 助手各跑一部分测试，两边都显示通过，交接时却说不清还有什么没跑。这个命令行工具会核对每轮实际选中的测试，找出重复与遗漏。改过代码后，它会提醒你哪些结论已经过期。'],
-    stack: ['Python', 'pytest', 'pytest-xdist', 'CLI', 'HTML', 'JSON'],
+    stack: ['Python', 'pytest', 'pytest-xdist', 'JUnit XML', 'CLI', 'HTML', 'JSON'],
     flow: [['Collect IDs','收集用例'], ['Compare runs','合并去重'], ['Run missing tests','补跑遗漏'], ['Check freshness','核对时效']],
     sample: {
       caption: ['Cumulative results for a 100-test suite', '实测记录 · 100 个用例的累计结果'],
@@ -182,7 +184,8 @@ export const projects: Project[] = [
     finding: ['In local comparisons with Colorama and aioitertools, all 52 and 134 outcomes respectively matched separate full executions after filling the gaps. The 11 skipped tests stayed visible. Neither package received a clean pass.', '在 Colorama 与 aioitertools 两个包中，补跑后分别有 52 和 134 项结果与独立全量运行逐项一致。两组共 11 项跳过仍保留在报告里，工具没有把它们标成全部通过。'],
     demo: [['Try the five-stage report','体验五阶段报告'], ['https://zfen0061-lang.github.io/pytest-rollcall/#en','https://zfen0061-lang.github.io/pytest-rollcall/#zh']],
     sections: [
-      [['Count tests by identity', '为什么 60 加 60 只有 90'], ['The demo runs real pytest processes. One selection covers cart and checkout, the next checkout and billing. Thirty checkout tests occur in both. Matching exact node IDs, including parameter IDs, reveals the ten refund tests that never ran.', '演示会启动真实的 pytest 进程。第一轮测购物车与结算，第二轮测结算与账单。30 个结算用例重复，去重后只执行了 90 个。工具连同参数化用例编号一起核对，找出从未执行的 10 个退款用例。']],
+      [['Already have pytest reports?', '已经有 pytest 报告？'], ['Compare one trusted full JUnit XML report with up to 32 shards in your browser. Files stay on your device. The tool matches each test by its exact classname and name. Use the same revision and environment because XML alone cannot confirm either or establish a full pass.', '在浏览器里选一份可信的全量 JUnit XML 报告，再选最多 32 份分片报告。文件留在本机，工具按类名和测试名逐项核对遗漏、重复和结果冲突。请使用同一版代码和环境，XML 本身无法验证这两点，也不能证明全部测试通过。']],
+      [['Count tests by identity', '为什么 60 加 60 只有 90'], ['The five-stage report uses results from real pytest runs. One selection covers cart and checkout, the next checkout and billing. Thirty checkout tests occur in both. Matching exact node IDs, including parameter IDs, reveals the ten refund tests that never ran.', '五阶段报告展示真实 pytest 运行的结果。第一轮测购物车与结算，第二轮测结算与账单。30 个结算用例重复，去重后只执行了 90 个。工具连同参数化用例编号一起核对，找出从未执行的 10 个退款用例。']],
       [['A combined pass and a single full run', '补齐和全量运行有什么区别'], ['The missing command selects only eligible cases never selected in the session. A clean union of subsets receives its own verdict. The default check still requires a single clean full run, which can expose interactions between tests.', '补跑命令只选择符合条件、此前从未被选中的用例。凑齐全部通过记录后，报告单独标记多轮合并结果。默认检查仍要求一次完整执行，保留发现顺序依赖与共享状态问题的机会。']],
       [['A passing result can expire', '修改过代码，旧结果还能用吗'], ['A change to a measured file or environment setting marks the existing evidence stale. Skips, failures and incomplete runs remain visible. Redacted exports replace parameterized names with case numbers. The inventory reflects pytest discovery and does not measure line coverage.', '被跟踪的文件或环境信息改变时，旧结果会标为过期。跳过、失败与中断仍可追查。分享前可把参数化名称替换成编号。核对范围由 pytest 默认收集规则决定，代码行覆盖率需要另行测量。']],
       [['When is it worth recording?', '什么情况下值得记录'], ['In five-trial local measurements, recording was slower on a fast 100-case suite. With a simulated 50 ms wait per test, the median for all three commands fell from 12.75 to 11.17 seconds. The linked script includes collection overhead.', '本机做了五轮对照，把首次收集和记录开销也计入总时间。快速用例直接全跑更省时。每项模拟等待 50 毫秒时，三个步骤的总耗时中位数从 12.75 秒降到 11.17 秒。']],

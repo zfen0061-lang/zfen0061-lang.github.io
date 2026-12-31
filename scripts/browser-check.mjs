@@ -104,6 +104,19 @@ try {
         assert.ok(links.includes(repo+'/issues/new?template='+template+'.md'));
       }
     }
+    if (route.endsWith('/projects/pytest-rollcall/')) {
+      const compare=desktop.locator('.article-head a.btn').filter({hasText:'JUnit XML'});
+      assert.equal(await compare.getAttribute('href'),'https://zfen0061-lang.github.io/pytest-rollcall/junit/#'+(zh?'zh':'en'));
+      await compare.click({trial:true});
+    }
+    if (route.endsWith('/projects/queueweave-llm/')) {
+      const replay=desktop.locator('.article-head a.btn.filled');
+      assert.equal(await replay.getAttribute('href'),'https://zfen0061-lang.github.io/queueweave-llm/#replay=azure-later&lang='+(zh?'zh':'en')+'&workers=12&chat=24');
+      await replay.click({trial:true});
+    }
+    if (route.endsWith('/projects/csv-keycheck/')) {
+      assert.match(await desktop.locator('.chapters').innerText(),zh?/逐对查看/:/See extra pairs/);
+    }
     if (route.includes('/projects/') && !route.endsWith('/projects/')) {
       assert.ok(await desktop.locator('.chapters section').count() >= 3);
       assert.equal(await desktop.locator('.workflow li').count(),4);
