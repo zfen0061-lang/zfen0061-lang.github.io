@@ -189,3 +189,16 @@ div.stage-link :is(span,strong) { color:var(--muted) }
   .pr-evidence { padding-inline:3px; column-gap:14px }
   .pr-evidence a { min-height:32px }
 }
+
+.focus-shots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(10px,1.3vw,18px); margin-bottom:14px }
+.focus-shots a { color:var(--body); font-weight:740; font-size:14px }
+.focus-shots a:last-child { color:var(--green) }
+.focus-shots img { display:block; width:100%; height:auto; margin-top:9px; border-radius:12px; border:1px solid var(--line) }
+.focus-shots a:is(:hover,:focus-visible) img { outline:2px solid var(--blue); outline-offset:2px }
+.scan-interval .k-controls { flex-wrap:wrap; margin-bottom:12px }
+.scan-interval .k-controls button { font:700 14px var(--font); flex:1 1 140px }
+.scan-row { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:8px; margin:16px 0 22px; color:var(--body); font-size:15px; font-weight:700 }
+.scan-row strong { color:var(--ink); font:500 20px var(--mono) }
+.scan-row div { grid-column:1/-1; background:var(--soft); border-radius:6px; overflow:hidden }
+.scan-row i { display:block; background:var(--blue); height:13px }
+.scan-row + .scan-row i { background:var(--purple) }

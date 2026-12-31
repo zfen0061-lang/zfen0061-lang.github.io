@@ -80,6 +80,8 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
             ? <a href={p.evidence.approval}>{zh?'批准记录':'Approval'}<ArrowUpRight aria-hidden="true"/></a>
             : <a href={p.evidence.feedback}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}
         </> : <a href={pull(p)+'/files'}>{zh?'代码改动':'Changes'}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.repo === 'morluto/rea' && <Link prefetch={false} href={local(lang,'/engineering/')+'#rea'}>{zh?'修复前后截图':'Before and after'}<ArrowRight aria-hidden="true"/></Link>}
+        {p.repo === 'stablyai/orca' && <Link prefetch={false} href={local(lang,'/engineering/')+'#orca'}>{zh?'复用时间对照':'Compare reuse windows'}<ArrowRight aria-hidden="true"/></Link>}
         {['stablyai/orca', 'spotify/luigi', 'morluto/rea'].includes(p.repo) && <a href={pull(p)+'/checks'}>{zh?'自动检查':'Checks'}<ArrowUpRight aria-hidden="true"/></a>}
         {p.repo === 'openng-org/optimus-ui' && <a href={pull(p)+'#issuecomment-8198686397'}>{zh?'初次评审':'First review'}<ArrowUpRight aria-hidden="true"/></a>}
         {p.repo === 'sat-06/PaperMindAI' && <a href="https://github.com/sat-06/PaperMindAI/issues/21#issuecomment-8196835778">{zh?'维护者建议':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}

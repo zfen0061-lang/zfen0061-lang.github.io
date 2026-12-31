@@ -26,6 +26,32 @@ export function Retrieval({lang}: {lang: Lang}) {
   </div>;
 }
 
+// Paired listing reuse windows measured with a simulated clock.
+export function ScanInterval({lang}: {lang: Lang}) {
+  const zh = lang === 'zh';
+  const [rows,setRows] = useState(1860);
+  const baseline = rows === 1 ? 30 : 37.2;
+  const extended = 120;
+  return <div className="experiment scan-interval">
+    <p className="experiment-label">{zh?'成功列表的复用时间':'Successful listing reuse window'}</p>
+    <div className="k-controls requires-js" role="group" aria-label={zh?'模拟工作区数量':'Synthetic workspaces'}>
+      {[1, 1860].map(n=><button type="button" key={n} aria-pressed={n===rows} onClick={()=>setRows(n)}>
+        {n.toLocaleString('en-US')} {zh?'个工作区':n===1?'workspace':'workspaces'}
+      </button>)}
+    </div>
+    <div role="status" aria-live="polite">
+      <p className="fine">{rows.toLocaleString('en-US')} {zh?'条模拟记录':rows===1?'synthetic row':'synthetic rows'}</p>
+      <div className="scan-row"><span>{zh?'默认设置':'Default'}</span><strong>{baseline} s</strong>
+        <div aria-hidden="true"><i style={{width:baseline/extended*100+'%'}}/></div>
+      </div>
+      <div className="scan-row"><span>{zh?'设为 120 秒':'120 s setting'}</span><strong>{extended} s</strong>
+        <div aria-hidden="true"><i style={{width:'100%'}}/></div>
+      </div>
+      <p className="fine">{zh?'合成数据，模拟时钟。记录的是列表可复用的时长，未测量 CPU 节省量。显式失效或到期验证仍会提前触发检查。':'The probe used synthetic rows and a simulated clock. CPU savings were not measured. Invalidation or verification can trigger an earlier check.'}</p>
+    </div>
+  </div>;
+}
+
 export function EditExample({lang}: {lang: Lang}) {
   const zh = lang==='zh';
   const [chart, setChart] = useState(10);

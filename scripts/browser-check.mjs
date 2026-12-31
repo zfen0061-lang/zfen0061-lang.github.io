@@ -330,6 +330,31 @@ try {
   await desktop.goto(base + '/zh/projects/csv-keycheck/');
   assert.equal(await desktop.locator('a[href$="/six/?lang=zh"]').count(),1);
   assert.equal(await desktop.locator('a[href$="csv-keycheck/tree/main/lab"]').count(),1);
+  for (const prefix of ['/','/zh/']) {
+    await desktop.goto(base+prefix+'open-source/');
+    const proof = desktop.locator('.pr-evidence a[href="'+prefix+'engineering/#rea"]');
+    assert.equal(await proof.count(),1);
+    await proof.click();
+    await desktop.waitForURL(base+prefix+'engineering/#rea');
+    const pair = desktop.locator('#rea .focus-shots img');
+    await pair.first().scrollIntoViewIfNeeded();
+    assert.deepEqual(await pair.evaluateAll(async images => Promise.all(images.map(async img=>{
+      await img.decode();
+      return [img.naturalWidth,img.naturalHeight,img.getAttribute('src')===img.closest('a').getAttribute('href'),!!img.alt];
+    }))),[[320,540,true,true],[320,540,true,true]]);
+    if(prefix==='/zh/' && shots) await desktop.locator('#rea').screenshot({path:resolve(shots,'rea-zh.png'),animations:'disabled'});
+    await desktop.goto(base+prefix+'open-source/');
+    await desktop.locator('.pr-evidence a[href="'+prefix+'engineering/#orca"]').click();
+    await desktop.waitForURL(base+prefix+'engineering/#orca');
+    const scan=desktop.locator('#orca .scan-interval');
+    assert.deepEqual(await scan.locator('strong').allTextContents(),['37.2 s','120 s']);
+    await scan.getByRole('button').first().click();
+    assert.deepEqual(await scan.locator('strong').allTextContents(),['30 s','120 s']);
+    await scan.getByRole('button').last().click();
+    assert.equal(await scan.getByRole('button').last().getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await scan.locator('strong').allTextContents(),['37.2 s','120 s']);
+    if(prefix==='/zh/' && shots) await desktop.locator('#orca').screenshot({path:resolve(shots,'orca-zh.png'),animations:'disabled'});
+  }
   await desktop.goto(base+'/engineering/');
   await desktop.getByRole('button',{name:'k = 4'}).click();
   assert.equal(await desktop.locator('.retrieval strong').first().innerText(),'100%');
