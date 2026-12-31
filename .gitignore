@@ -4,3 +4,6 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 .env*
+# Localized challenge pages are generated from public/try/index.html.
+/public/try/en/*/index.html
+/public/try/zh/*/index.html

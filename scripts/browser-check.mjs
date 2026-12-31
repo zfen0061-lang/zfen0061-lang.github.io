@@ -31,7 +31,10 @@ try {
   if (shots) await mkdir(shots, { recursive: true });
   const errors = [];
   const navigation = await readFile(resolve(root, 'sitemap.xml'), 'utf8');
-  const routes = [...navigation.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([,url]) => new URL(url).pathname);
+  const locations = [...navigation.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([,url]) => new URL(url).pathname);
+  const routes = locations.filter(p=>!p.startsWith('/try/'));
+  const trials = locations.filter(p=>p.startsWith('/try/'));
+  assert.deepEqual(trials.sort(),['en','zh'].flatMap(lang=>['csv','queue','tests'].map(t=>'/try/'+lang+'/'+t+'/')));
   const slugs = routes.filter(path => /^\/projects\/[^/]+\/$/.test(path));
   assert.equal(slugs.length,15);
   assert.equal(new Set(routes).size, (slugs.length + 6) * 2);
@@ -172,6 +175,31 @@ try {
   assert.equal(await desktop.locator('.article-head a.btn.filled').getAttribute('href'),'https://zfen0061-lang.github.io/pytest-rollcall/#zh');
   assert.match(await desktop.locator('.finding').innerText(),/52 和 134/);
   console.log(routes.length+' bilingual pages, '+slugs.length+' projects and '+privateCases.size+' private cases verified.');
+  const images = new Set();
+  for (const path of trials) {
+    const [, ,lang,topic] = path.split('/');
+    const response = await mobile.goto(base+path);
+    assert.equal(response.status(),200);
+    assert.equal(await mobile.locator('body').getAttribute('data-topic'),topic);
+    assert.equal(await mobile.locator('html').getAttribute('lang'),lang==='zh'?'zh-CN':'en');
+    assert.equal(await mobile.locator('link[rel=canonical]').getAttribute('href'),originPath+path);
+    assert.equal(await mobile.locator('link[hreflang]').count(),3);
+    const imageURL = await mobile.locator('meta[property="og:image"]').getAttribute('content');
+    const image = new URL(imageURL).pathname;
+    const png = await readFile(resolve(root,'.'+image));
+    assert.equal(png.readUInt32BE(16),1200);
+    assert.equal(png.readUInt32BE(20),630);
+    images.add(image);
+    await verifyWidth(mobile,path);
+    await mobile.locator('#next').click();
+    const changed = mobile.url();
+    assert.ok(changed.startsWith(base+'/try/'+lang+'/') && changed!==base+path);
+    const nextTopic=await mobile.locator('body').getAttribute('data-topic');
+    assert.equal((await mobile.reload()).status(),200);
+    assert.equal(await mobile.locator('body').getAttribute('data-topic'),nextTopic);
+  }
+  assert.equal(images.size,6);
+  console.log('Six unique localized previews and reloadable challenge URLs verified.');
   for (const lang of ['zh','en']) {
     await desktop.goto(base+'/try/?lang='+lang);
     await desktop.locator('#open').waitFor();

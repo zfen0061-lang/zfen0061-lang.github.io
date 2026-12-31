@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-t/LSczDL+QQxCNqOlnNzq9TTinuo8A7wACuGYqHJaq8='; img-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Xn9q/xv8By9H3cP47d417IJFDWrae8l5fW7M7YrSwc8='; img-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'">
 <title>三道开源小实验 · Polo</title>
 <meta name="description" content="为什么订单号会多配？两轮测试为什么还有遗漏？更多请求达标，聊天体验会更好吗？先猜结果，再亲手验证。Three small experiments with CSV joins, pytest and LLM scheduling.">
 <meta property="og:type" content="website">
@@ -261,9 +261,10 @@ const base = 'https://zfen0061-lang.github.io/';
 const local = location.protocol === 'file:';
 const topics = ['csv', 'tests', 'queue'];
 const query = new URLSearchParams(location.search);
-let topic = topics.includes(query.get('case')) ? query.get('case') : 'csv';
-let lang = ['zh','en'].includes(query.get('lang')) ? query.get('lang')
-  : navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+const direct = location.pathname.match(/^\/try\/(en|zh)\/(csv|tests|queue)\/(?:index\.html)?$/);
+let topic = direct?.[2] || (topics.includes(query.get('case')) ? query.get('case') : 'csv');
+let lang = direct?.[1] || (['zh','en'].includes(query.get('lang')) ? query.get('lang')
+  : navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en');
 const selected = new Map();
 const drafts = new Map();
 const text = pair => pair[lang === 'zh' ? 0 : 1];
@@ -342,7 +343,7 @@ function showResult(){
   $('why').textContent = picked ? text(c.why) : '';
 }
 function address(){
-  return base+'try/?'+new URLSearchParams({lang,case:topic});
+  return base+'try/'+lang+'/'+topic+'/';
 }
 let linkRevision = 0;
 function resetLink(){
@@ -441,12 +442,7 @@ function paint(){
   $('main').hidden = false;
 }
 function navigate(){
-  if (!local) {
-    const url = new URL(location.href);
-    url.search = new URL(address()).search;
-    url.hash = '';
-    history.replaceState(null,'',url);
-  }
+  if (!local) history.replaceState(null,'',new URL(address()).pathname);
   paint();
 }
 for(const id of ['zh','en']) $(id).onclick=()=>{lang=id;navigate();};

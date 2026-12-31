@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build --webpack",
+    "dev": "node scripts/try-pages.mjs && next dev",
+    "build": "node scripts/try-pages.mjs && next build --webpack",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:browser": "node scripts/browser-check.mjs",

@@ -2,10 +2,11 @@
 // Use node scripts/check-try.mjs --refresh-csp after reviewing script edits.
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { renderTrials } from './try-pages.mjs';
 
 const publicURL = 'https://zfen0061-lang.github.io/';
 const entry = resolve('public/try/index.html');
@@ -19,6 +20,8 @@ if(process.argv.includes('--refresh-csp')) {
   await writeFile(entry,html);
 }
 assert.ok(html.includes(expected),'Check the script before refreshing its CSP hash');
+const variants=renderTrials(html);
+assert.equal(variants.length,6);
 const browser = await chromium.launch({
   channel:process.env.POLO_BROWSER_CHANNEL, executablePath:process.env.POLO_BROWSER_EXECUTABLE
 });
@@ -32,8 +35,9 @@ try {
   await page.route('**/*',route=>{
     const u = new URL(route.request().url());
     if (u.protocol==='file:') return route.continue();
-    if (u.origin+'/'===publicURL && u.pathname==='/try/' && route.request().isNavigationRequest()) {
-      return route.fulfill({contentType:'text/html;charset=utf-8',body:html});
+    const body=u.pathname==='/try/'?html:variants.find(v=>v.route===u.pathname)?.html;
+    if (u.origin+'/'===publicURL && body && route.request().isNavigationRequest()) {
+      return route.fulfill({contentType:'text/html;charset=utf-8',body});
     }
     faults.push(u.href);
     return route.abort();
@@ -58,8 +62,8 @@ try {
   for(const [lang,alt] of [['zh','en'],['en','zh']]) {
     for(const [topic,right,proof,folder,offline,suffix] of examples) {
       const query='?lang='+lang+'&case='+topic;
-      const url=publicURL+'try/'+query;
-      await page.goto(url+'&session=do-not-copy#private');
+      const url=publicURL+'try/'+lang+'/'+topic+'/';
+      await page.goto(publicURL+'try/'+query+'&session=do-not-copy#private');
       await $('#open').waitFor();
       assert.equal(await $('#answer').isVisible(),false);
       assert.equal(await $('button[data-topic][aria-pressed=true]').getAttribute('data-topic'),topic);
@@ -81,7 +85,7 @@ try {
       assert.equal(await page.evaluate(()=>window.written),url);
       await $('#'+alt).click();
       assert.ok((await $('#verdict').textContent()).includes(proof));
-      assert.equal(page.url(),url.replace('lang='+lang,'lang='+alt));
+      assert.equal(page.url(),url.replace('/'+lang+'/','/'+alt+'/'));
       await page.evaluate(()=>{window.denyCopy=true;});
       await $('#share').click();
       assert.equal(await $('#manual').inputValue(),page.url());
@@ -116,7 +120,7 @@ try {
       assert.equal(await page.evaluate(()=>window.written),'CSV KeyCheck · '+demo);
       assert.ok((await $('#replyStatus').textContent()).length);
       await $('#share').click();
-      assert.equal(await page.evaluate(()=>window.written),publicURL+'try/'+query);
+      assert.equal(await page.evaluate(()=>window.written),publicURL+'try/'+lang+'/csv/');
       assert.equal(await $('#replyStatus').textContent(),'');
       assert.equal(await $('#feedback').getAttribute('href'),issue);
       assert.equal(page.url(),mode+query);
@@ -169,9 +173,56 @@ try {
     await page.emulateMedia({colorScheme:'light'});
     await page.goto(publicURL+'try/?lang=zh&case=csv');
     await $('#open').waitFor();
+    await page.addStyleTag({content:'.intro{padding:30px 0 18px}.visual,.question{padding:29px 32px;gap:19px}.public,.reply,footer{display:none}'});
     await page.screenshot({path:'public/try/preview.png'});
   }
-  console.log('Three experiments · two languages · seven widths · link privacy · draft isolation · file mode · no external loads');
+  const hashes=new Set();
+  if(process.argv.includes('--preview')) await mkdir('public/try/cards',{recursive:true});
+  await page.setViewportSize({width:1200,height:630});
+  await page.emulateMedia({colorScheme:'light'});
+  for (const {topic,app,lang,route,image,html:source} of variants) {
+    const url=new URL(route,publicURL).href;
+    const preview=new URL(image,publicURL).href;
+    assert.ok(source.includes('<meta property="og:url" content="'+url+'">'));
+    assert.ok(source.includes('<meta property="og:image" content="'+preview+'">'));
+    assert.ok(source.includes('<meta name="twitter:image" content="'+preview+'">'));
+    assert.ok(source.match(/<title>([^<]+)<\/title>/)?.[1].includes(app));
+    await page.goto(url+'?lang=xx&case=spoof&private=ignore#not-shared');
+    assert.equal(await $('html').getAttribute('lang'),lang==='zh'?'zh-CN':'en');
+    assert.equal(await $('#tool').textContent(),app);
+    assert.equal(await $('body').getAttribute('data-topic'),topic);
+    assert.equal(await $('#answer').isVisible(),false);
+    if(process.argv.includes('--preview')){
+      await page.evaluate(()=>{
+        document.querySelector('h1').textContent=document.getElementById('question').textContent;
+      });
+      const previewStyle=await page.addStyleTag({content:`
+        .intro{height:133px;display:flex;align-items:center;padding:0}
+        h1{font-size:46px;line-height:1.15;letter-spacing:-1.35px}
+        .intro p,.tabs,.public,.reply,footer,#share,#question,#next{display:none}
+        .frame{min-height:363px;margin-top:0}
+        .visual,.question{padding:25px 32px;gap:21px}
+        .tag #tool{font-size:20px}.tools #step{font-size:16px;color:var(--accent)}
+        #prompt{font-size:22px;font-weight:560;color:var(--ink);line-height:1.4;text-wrap:balance}
+        #caption{font-size:16px;line-height:1.5;text-wrap:balance}
+        .choices .pick{font-size:18px}.go{font-size:17px;padding:11px 18px}
+      `});
+      const rect=await $('.frame').boundingBox();
+      await checkWidth('preview '+topic+' '+lang);
+      assert.ok(rect.y+rect.height<=613,topic+' '+lang+' cut off at '+(rect.y+rect.height));
+      await page.screenshot({path:'public'+image});
+      await previewStyle.evaluate(element=>element.remove());
+    }
+    const png=await readFile('public'+image);
+    hashes.add(createHash('sha256').update(png).digest('hex'));
+    assert.equal(png.readUInt32BE(16),1200);
+    assert.equal(png.readUInt32BE(20),630);
+    await $('#share').click();
+    assert.equal(await page.evaluate(()=>window.written),url);
+  }
+  assert.equal(hashes.size,6,'Each topic and language needs a distinct image');
+  assert.deepEqual(faults,[]);
+  console.log('Three experiments · two languages · six share previews · seven widths · link privacy · draft isolation · file mode · no external loads');
 } finally {
   await browser.close();
 }
