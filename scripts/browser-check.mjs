@@ -283,7 +283,7 @@ try {
   assert.equal(await desktop.locator('.report-callout a').getAttribute('href'),'https://github.com/agentscope-ai/QwenPaw/issues/9554');
   assert.deepEqual(await desktop.locator('.report-callout tbody td').allTextContents(),['1','0','0']);
   const submissions = await desktop.locator('.pr').count();
-  assert.ok(submissions>=24);
+  assert.ok(submissions>=26);
   assert.equal(await desktop.locator('.star-count').count(),submissions);
   assert.ok((await desktop.locator('.star-count').allTextContents()).every(t=>/^[\d,]+ stars$/.test(t)));
   const upstreamLinks = await desktop.locator('.pr-main').evaluateAll(nodes => nodes.map(a=>a.href));
@@ -297,20 +297,34 @@ try {
   const byProgress = (a,b) => stages.indexOf(a.stage) - stages.indexOf(b.stage) || b.stars - a.stars;
   assert.deepEqual(order,[...order].sort(byProgress));
   assert.deepEqual(await desktop.locator('.pr-summary strong').allTextContents(),stages.map(stage=>String(order.filter(x=>x.stage===stage).length)));
-  assert.equal(await desktop.locator('.pr-evidence a[href*="/issues/"]:not([href*="#"])').count(),23);
+  const linkedIssues = await desktop.locator('.pr-evidence a[href*="/issues/"]:not([href*="#"])').evaluateAll(links=>links.map(a=>a.href));
+  assert.ok(linkedIssues.length>=24);
+  assert.equal(new Set(linkedIssues).size,linkedIssues.length);
+  for (const [id,section] of [['26551','rea'],['93592','orca']]) {
+    const links=desktop.locator('.pr-evidence a[href$="/engineering/#'+section+'"]');
+    assert.equal(await links.count(),1);
+    assert.equal(await desktop.locator('.pr').filter({has:links}).locator('.pr-main[href$="/'+id+'"]').count(),1);
+  }
+  const terminal = 'https://github.com/stablyai/orca/pull/98997';
+  const search = 'https://github.com/morluto/rea/pull/27021';
+  assert.equal(order.find(item=>item.url===terminal)?.stage,'open');
+  assert.equal(order.find(item=>item.url===search)?.stage,'draft');
+  const menuRow=desktop.locator('.pr').filter({has:desktop.locator('.pr-main[href="'+terminal+'"]')});
+  assert.equal(await menuRow.locator('a[href$="/issues/75777"]').count(),1);
+  assert.equal(await menuRow.locator('a[href$="#orca--windows-terminal-menu"]').count(),1);
   const merged = order.filter(row=>row.stage==='merged').map(row=>row.url);
   assert.deepEqual(merged.map(url=>url.split('/').at(-1)),['2664','222','44']);
   assert.deepEqual(await desktop.locator('.merged-index a').evaluateAll(links=>links.map(a=>a.href)),merged);
   const open = order.filter(row=>row.stage==='open');
   assert.ok(open[0].url.endsWith('/rea/pull/26551'));
-  assert.ok(open[1].url.endsWith('/orca/pull/93592'));
+  assert.ok(open.find(row=>row.url.includes('/stablyai/orca/'))?.url.endsWith('/93592'));
   assert.equal(await desktop.locator('.pr-evidence a[href*="/commit/"]').count(),merged.length);
   assert.equal(await desktop.locator('.pr-evidence a[href*="#pullrequestreview-"]').count(),2);
   for (const url of merged) {
     const row = desktop.locator('.pr').filter({has:desktop.locator('.pr-main[href="'+url+'"]')});
     assert.equal(await row.locator('a[href^="'+url.split('/pull/')[0]+'/commit/"]').count(),1);
   }
-  for (const slug of ['stablyai/orca/pull/93592', 'spotify/luigi/pull/3559', 'morluto/rea/pull/26551']) {
+  for (const slug of ['stablyai/orca/pull/93592', 'stablyai/orca/pull/98997', 'spotify/luigi/pull/3559', 'morluto/rea/pull/26551', 'morluto/rea/pull/27021']) {
     assert.equal(await desktop.locator('.pr-evidence a[href="https://github.com/'+slug+'/checks"]').count(),1);
   }
   for (const stage of stages) {
@@ -350,15 +364,12 @@ try {
   await selectCategory('Pull requests');
   assert.equal(await desktop.locator('.release-list,.community-list').count(),0);
   const prFilter = desktop.getByRole('combobox',{name:'PR status or discipline'});
-  await prFilter.selectOption('review');
-  assert.equal(await desktop.locator('.pr').count(),0);
-  assert.equal(await desktop.locator('.empty').count(),1);
-  await prFilter.selectOption('open');
-  assert.equal(await desktop.locator('.pr').count(),21);
-  assert.equal(await desktop.locator('.pr .review,.pr .draft,.pr .merged').count(),0);
-  await prFilter.selectOption('draft');
-  assert.equal(await desktop.locator('.pr').count(),0);
-  assert.equal(await desktop.locator('.empty').count(),1);
+  for (const stage of ['review','open','draft']) {
+    await prFilter.selectOption(stage);
+    const expected=order.filter(row=>row.stage===stage).map(row=>row.url);
+    assert.deepEqual(await desktop.locator('.pr-main').evaluateAll(links=>links.map(a=>a.href)),expected);
+    assert.equal(await desktop.locator('.empty').count(),Number(!expected.length));
+  }
   await prFilter.selectOption('data');
   assert.equal(await desktop.locator('.pr a[href$="/760"]').count(),1);
   assert.equal(await desktop.locator('.pr a[href$="/222"]').count(),0);
@@ -382,6 +393,10 @@ try {
   await desktop.getByRole('searchbox').fill('#86002');
   assert.equal(await desktop.locator('.pr').count(),1);
   assert.equal(await desktop.locator('.pr-main[href$="/93592"]').count(),1);
+  await desktop.getByRole('searchbox').fill('#75777');
+  assert.deepEqual(await desktop.locator('.pr-main').evaluateAll(links=>links.map(a=>a.href)),[terminal]);
+  await desktop.getByRole('searchbox').fill('#27021');
+  assert.deepEqual(await desktop.locator('.pr-main').evaluateAll(links=>links.map(a=>a.href)),[search]);
   await desktop.goto(base + '/zh/projects/csv-keycheck/');
   assert.equal(await desktop.locator('a[href$="/six/?lang=zh"]').count(),1);
   assert.equal(await desktop.locator('a[href$="csv-keycheck/tree/main/lab"]').count(),1);

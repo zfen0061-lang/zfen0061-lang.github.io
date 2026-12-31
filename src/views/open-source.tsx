@@ -28,7 +28,7 @@ export function OpenSource({lang}: Localized) {
       </nav>
       <div className="links merged-index">
         <span className="pr-status merged"><GitMerge aria-hidden="true"/>{zh?'已合并':'Merged'}</span>
-        {mergedContributions.map(p=><a key={p.repo} href={pull(p)}>{p.project} #{p.number}<ArrowUpRight aria-hidden="true"/></a>)}
+        {mergedContributions.map(p=><a key={pull(p)} href={pull(p)}>{p.project} #{p.number}<ArrowUpRight aria-hidden="true"/></a>)}
       </div>
       <div className="links">
         <a href={local(lang,'/open-source/')+'#patches'}>{zh?'全部记录':'All contributions'}<ArrowRight/></a>

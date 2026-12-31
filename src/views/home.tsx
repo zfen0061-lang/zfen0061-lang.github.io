@@ -15,7 +15,9 @@ export function Home({lang}: Localized) {
   const featured = ['knowledgeops-ai', 'framecue-studio', 'job-gap-agent', 'queueweave-llm', 'csv-keycheck', 'pytest-rollcall'];
   const highlights = featured.map(slug => projects.find(p => p.slug === slug)!);
   const demos = projects.filter(p => p.sample && p.demo);
-  const picks = contributions.slice(0,5);
+  const picks = contributions.filter((entry, index) =>
+    contributions.findIndex(other => other.repo === entry.repo) === index
+  ).slice(0,5);
   const dialogFix = contributions.find(p => p.repo === 'matraic/m3e' && p.number === 222)!;
   const publicCount = projects.filter(p => p.access === 'public').length;
   const others = projects.filter(p => !featured.includes(p.slug));
