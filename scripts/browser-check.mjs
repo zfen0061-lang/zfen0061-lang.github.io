@@ -308,7 +308,7 @@ try {
   const terminal = 'https://github.com/stablyai/orca/pull/98997';
   const search = 'https://github.com/morluto/rea/pull/27021';
   assert.equal(order.find(item=>item.url===terminal)?.stage,'open');
-  assert.equal(order.find(item=>item.url===search)?.stage,'draft');
+  assert.equal(order.find(item=>item.url===search)?.stage,'open');
   const menuRow=desktop.locator('.pr').filter({has:desktop.locator('.pr-main[href="'+terminal+'"]')});
   assert.equal(await menuRow.locator('a[href$="/issues/75777"]').count(),1);
   assert.equal(await menuRow.locator('a[href$="#orca--windows-terminal-menu"]').count(),1);
@@ -316,7 +316,7 @@ try {
   assert.deepEqual(merged.map(url=>url.split('/').at(-1)),['2664','222','44']);
   assert.deepEqual(await desktop.locator('.merged-index a').evaluateAll(links=>links.map(a=>a.href)),merged);
   const open = order.filter(row=>row.stage==='open');
-  assert.ok(open[0].url.endsWith('/rea/pull/26551'));
+  assert.deepEqual(open.filter(row=>row.url.includes('/morluto/rea/')).map(row=>row.url.split('/').at(-1)),['26551','27021']);
   assert.ok(open.find(row=>row.url.includes('/stablyai/orca/'))?.url.endsWith('/93592'));
   assert.equal(await desktop.locator('.pr-evidence a[href*="/commit/"]').count(),merged.length);
   assert.equal(await desktop.locator('.pr-evidence a[href*="#pullrequestreview-"]').count(),2);
