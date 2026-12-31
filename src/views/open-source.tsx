@@ -32,7 +32,8 @@ export function OpenSource({lang}: Localized) {
       </div>
       <div className="links">
         <a href={local(lang,'/open-source/')+'#patches'}>{zh?'全部记录':'All contributions'}<ArrowRight/></a>
-        <a href="?category=projects#patches">{zh?'试用工具':'Try the tools'}<ArrowRight/></a>
+        <a href={'/try/?lang='+lang}>{zh?'三道小实验':'Three challenges'}<ArrowRight/></a>
+        <a href="?category=projects#patches">{zh?'全部公开项目':'Public projects'}<ArrowRight/></a>
         <a href="?category=community#patches">{zh?'社区记录':'Community posts'}<ArrowRight/></a>
         <a href={github+'#contributions'}>{zh?'GitHub 贡献日历':'GitHub calendar'}<ArrowUpRight/></a>
       </div>

@@ -104,6 +104,11 @@ try {
         assert.ok(links.includes(repo+'/issues/new?template='+template+'.md'));
       }
     }
+    if (['/','/zh/','/open-source/','/zh/open-source/'].includes(route)) {
+      const chooser=desktop.locator('a[href="/try/?lang='+(zh?'zh':'en')+'"]');
+      assert.equal(await chooser.count(),1);
+      await chooser.click({trial:true});
+    }
     if (route.endsWith('/projects/pytest-rollcall/')) {
       const compare=desktop.locator('.article-head a.btn').filter({hasText:'JUnit XML'});
       assert.equal(await compare.getAttribute('href'),'https://zfen0061-lang.github.io/pytest-rollcall/junit/#'+(zh?'zh':'en'));
@@ -167,6 +172,15 @@ try {
   assert.equal(await desktop.locator('.article-head a.btn.filled').getAttribute('href'),'https://zfen0061-lang.github.io/pytest-rollcall/#zh');
   assert.match(await desktop.locator('.finding').innerText(),/52 和 134/);
   console.log(routes.length+' bilingual pages, '+slugs.length+' projects and '+privateCases.size+' private cases verified.');
+  for (const lang of ['zh','en']) {
+    await desktop.goto(base+'/try/?lang='+lang);
+    await desktop.locator('#open').waitFor();
+    assert.equal(await desktop.locator('html').getAttribute('lang'),lang==='zh'?'zh-CN':'en');
+    await desktop.locator('.pick').last().click();
+    assert.match(await desktop.locator('#verdict').innerText(),/4/);
+    await desktop.locator('#next').click();
+    assert.equal(await desktop.locator('#open').getAttribute('href'),'https://zfen0061-lang.github.io/pytest-rollcall/junit/#'+lang);
+  }
   for (const link of localLinks) {
     const {pathname,hash} = new URL(link);
     const path = resolve(root,'.'+decodeURIComponent(pathname),pathname.endsWith('/')?'index.html':'');

@@ -33,6 +33,7 @@ export function Home({lang}: Localized) {
         </div>
         <div className="quick-demos">
           <span>{zh ? '直接试用' : 'Try in browser'}</span>
+          <a href={'/try/?lang='+lang}><MousePointerClick aria-hidden="true"/>{zh?'三道小实验':'Three challenges'}</a>
           {demos.map(p => p.demo && <a key={p.slug} href={demoUrl(lang,p.demo)} target="_blank" rel="noopener noreferrer">
             <CirclePlay aria-hidden="true"/>{p.title[0]}
           </a>)}

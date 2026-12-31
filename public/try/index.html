@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-PXmS0SS+R0lKm0T2j/k6HioNNjAlPp9ERf8vc8oDltk='; img-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<title>三道开源小实验 · Polo</title>
+<meta name="description" content="为什么订单号会多配？两轮测试为什么还有遗漏？更多请求达标，聊天体验会更好吗？先猜结果，再亲手验证。Three small experiments with CSV joins, pytest and LLM scheduling.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="你会相信这组数字吗？ · Three open-source experiments">
+<meta property="og:description" content="选一道题，点开工具验证。Try an Excel join, two green test runs or a scheduling trade-off.">
+<meta property="og:image" content="https://zfen0061-lang.github.io/try/preview.png">
+<meta property="og:image:alt" content="A two-order matching question with the IDs 00123 and 123">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233550ca'/%3E%3Cpath d='M10 24V8h7a5 5 0 1 1 0 10h-7' fill='none' stroke='white' stroke-width='3.5'/%3E%3C/svg%3E">
+<style>
+:root {
+  --paper:#f8f9fc; --panel:#fff; --ink:#142442; --body:#495b75; --line:#dbe2ed;
+  --accent:#176249; --wash:#ecf7f0; --strong:#147154; --chip:#d7f0e4;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:var(--paper); font-synthesis:none;
+}
+body[data-topic=tests]{--accent:#2f50ca;--strong:#284ec4;--wash:#edf3ff;--chip:#dbe7ff}
+body[data-topic=queue]{--accent:#6841ab;--strong:#653fb4;--wash:#f4efff;--chip:#e7ddff}
+@media(prefers-color-scheme:dark){
+  :root{--paper:#101825;--panel:#192538;--ink:#f1f7ff;--body:#c3cee1;--line:#34435b;--wash:#142f2d;--chip:#20463d;--accent:#83ebc4;--strong:#176549}
+  body[data-topic=tests]{--accent:#abc6ff;--strong:#344fbd;--wash:#192843;--chip:#293e6a}
+  body[data-topic=queue]{--accent:#d0b6ff;--strong:#7046b7;--wash:#2c2347;--chip:#43346a}
+}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #639bff;outline-offset:4px}
+[hidden]{display:none!important}
+.shell{width:min(1090px,92%);margin:auto}
+.row,header,.tools,.brand,.lang,.public,.tag,.go,.actions,.tabs,.tabs button,.choices,.pick{display:flex;align-items:center}
+.between,header,.tools,.public,.actions{justify-content:space-between}
+header{padding:20px 0;border-bottom:1px solid var(--line);gap:16px}
+.brand{gap:10px;font-weight:800;font-size:21px;letter-spacing:-.8px}
+.brand i{display:grid;place-content:center;width:33px;height:33px;border-radius:10px;background:#3153d0;color:white;font:800 22px/1 system-ui}
+.brand small{font-size:14px;color:var(--body);font-weight:530;letter-spacing:0;border-left:1px solid var(--line);padding-left:13px;margin-left:5px}
+.actions{gap:20px;font-size:14px;font-weight:620}
+.lang{padding:3px;border:1px solid var(--line);border-radius:11px;gap:2px}
+.lang button{min-width:48px;padding:4px 10px;border-radius:7px;font-size:13px;color:var(--body)}
+.lang [aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.intro{padding:39px 0 26px}
+h1{font-size:clamp(30px,4vw,48px);line-height:1.2;letter-spacing:-1.7px;font-weight:760}
+.intro p{margin-top:10px;color:var(--body)}
+.tabs{gap:6px;flex-wrap:wrap}
+.tabs button{gap:10px;min-height:46px;border-radius:11px;padding:8px 18px;font-weight:660;color:var(--body);border:1px solid transparent}
+.tabs button[aria-pressed=true]{background:var(--panel);color:var(--accent);border-color:var(--line);box-shadow:0 2px 5px #172e5210}
+.tabs button:hover{color:var(--accent)}
+.tabs .num{font:600 12px/1 var(--mono);letter-spacing:.02em;opacity:.8}
+.frame{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--panel);box-shadow:0 8px 32px #29426908;margin-top:15px}
+.visual{background-color:var(--wash);position:relative;padding:34px 36px;display:flex;flex-direction:column;justify-content:center;gap:24px;isolation:isolate;min-width:0}
+.visual:before{content:"";z-index:-1;position:absolute;inset:0;background-image:radial-gradient(currentColor .8px,transparent 1px);background-size:14px 14px;opacity:.085}
+.tag{justify-content:space-between;gap:6px;color:var(--accent);font-size:14px;font-weight:720}
+.tag span:last-child{font:500 12px/1.5 var(--mono)}
+.note{font-size:13px;color:var(--body);line-height:1.7}
+.panel{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.tabular,.meter{background:var(--panel);box-shadow:0 5px 14px #1739590a;border:1px solid var(--line);border-radius:13px;min-width:0}
+.tabular .table-name,.meter>div:first-child{font-size:13px;font-weight:610;color:var(--body);border-bottom:1px solid var(--line);padding:12px 14px}
+.record{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 14px;min-height:54px;font:600 20px var(--mono)}
+.record+.record{border-top:1px solid var(--line)}
+.record small{font:500 13px var(--mono);color:var(--body)}
+mark{color:var(--accent);background:var(--chip);border-radius:4px;padding:3px 0}
+.meter{padding:16px 18px 20px}
+.meter>div:first-child{padding:0 0 10px;margin-bottom:13px;display:flex;justify-content:space-between;gap:6px}
+.bars{display:grid;gap:14px}
+.chartrow{font-size:14px}
+.chartrow b{font:700 16px/1.5 var(--mono)}
+.track{height:14px;background:var(--wash);border-radius:4px;overflow:hidden;margin-top:6px}
+.track i{display:block;background:var(--accent);height:100%;width:var(--size);border-radius:4px}
+.chartrow:first-child .track i{opacity:.67}
+.meter .venn{display:grid;grid-template-columns:3fr 3fr 3fr 1fr;gap:2px;height:56px;margin:16px 0 9px;text-align:center;font:700 17px/56px var(--mono);color:#fff}
+.venn span{border-radius:4px;background:#5372c0}
+.venn span:last-child{background:var(--wash);color:var(--accent)}
+.venn .double{background:repeating-linear-gradient(-45deg,#204797,#204797 5px,#2a55ac 5px,#2a55ac 10px)}
+.venn span:nth-child(3){background:#5571ac}
+.legend{display:grid;grid-template-columns:3fr 3fr 3fr 1fr;gap:2px;text-align:center;font-size:12px;color:var(--body)}
+.question{padding:31px 35px;display:flex;flex-direction:column;justify-content:center;gap:15px;min-width:0}
+.tools{color:var(--body);gap:8px;flex-wrap:wrap;font-size:13px}
+.tools b{font:550 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+#share{color:var(--accent);display:flex;align-items:center;gap:7px;min-height:32px;font-weight:650}
+#share:hover,#next:hover{text-decoration:underline;text-underline-offset:3px}
+#manual{width:100%;background:var(--wash);border-radius:6px;border:1px solid var(--line);padding:8px;font-size:13px}
+h2{font-weight:730;font-size:clamp(22px,2.3vw,27px);line-height:1.4;letter-spacing:-.55px}
+#prompt{color:var(--body);font-size:15px}
+.choices{gap:10px;flex-wrap:wrap}
+.pick{justify-content:center;padding:12px 8px;border:1px solid var(--line);border-radius:11px;min-height:48px;gap:12px;font-weight:650;flex:1 1 70px}
+.pick small{font:500 12px var(--mono);color:var(--body)}
+.pick:hover,.pick[aria-pressed=true]{border-color:var(--accent);background:var(--wash);color:var(--accent)}
+.explain{padding:13px 16px;background:var(--wash);border-left:3px solid var(--accent);border-radius:4px 10px 10px 4px}
+.explain b{font-size:15px;color:var(--accent)}
+.explain p{font-size:14px;margin-top:4px}
+.actions.bottom{margin-top:5px;justify-content:flex-start;gap:17px;flex-wrap:wrap}
+.go{background:var(--strong);color:white;min-height:44px;padding:9px 16px;gap:12px;border-radius:10px;font-size:14px;font-weight:660}
+.go:hover{text-decoration:none;filter:brightness(1.1)}
+#next{font-weight:650;color:var(--accent)}
+.public{margin:19px 3px 0;gap:10px;font-size:14px;color:var(--body);flex-wrap:wrap}
+.public .row{gap:18px;flex-wrap:wrap}
+.public a{font-weight:620;color:var(--accent)}
+footer{margin:32px 0 22px;border-top:1px solid var(--line);padding:18px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--body);font-size:13px}
+#proof{color:var(--accent);background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:630}
+.explain:empty{display:none}
+@media(max-width:900px){
+ .visual,.question{padding:24px;gap:14px}
+ .frame{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+ .panel{gap:8px}
+ .record{font-size:17px;margin:0 10px}
+}
+@media(max-width:750px){
+ .shell{width:min(570px,92%)}
+ .brand small{display:none}
+ header{padding:13px 0}
+ .actions{gap:12px}
+ .intro{padding:26px 0 18px}
+ .intro p{font-size:14px}
+ .tabs{gap:4px;justify-content:space-between}
+ .tabs button{flex:1 1 auto;justify-content:center;gap:6px;font-size:14px;padding:6px;min-height:41px}
+ .frame{grid-template-columns:minmax(0,1fr);border-radius:17px;margin-top:11px}
+ .visual{padding:16px 19px;gap:11px}
+ .panel{gap:10px}
+ .tabular .table-name{padding:7px 12px;font-size:12px}
+ .record{min-height:35px;margin:0 12px;font-size:16px}
+ .question{padding:16px 19px 20px;gap:10px}
+ .meter{padding:10px 14px 13px}
+ .meter .venn{height:40px;line-height:40px;margin:11px 0 5px}
+ .meter>div:first-child{padding-bottom:6px;margin-bottom:7px}
+ .bars{gap:8px}.track{height:10px}
+ h2{font-size:21px}
+ #prompt{font-size:14px}
+ .pick{min-height:42px;gap:5px;padding:8px 4px;font-size:14px}
+ .public{gap:8px;margin:15px 2px}
+ footer{margin:20px 0 12px}
+}
+@media(max-width:390px){
+ .tabs .num{display:none}
+ .tabs button{font-size:13px;padding:6px 3px}
+ .visual,.question{padding:14px}
+ .actions.bottom{gap:10px}
+ .go{padding-inline:12px;font-size:13px}
+ .actions.bottom,#next{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ button,.go{transition:background-color .15s,border-color .15s,color .15s}
+}
+</style>
+</head>
+<body data-topic="csv">
+<div class="shell">
+<header>
+  <a class="brand" id="brand" href="https://zfen0061-lang.github.io/"><i aria-hidden="true">P</i>Polo <small data-t="lab"></small></a>
+  <div class="actions"><a href="https://github.com/zfen0061-lang" rel="noopener noreferrer" target="_blank">GitHub ↗</a>
+  <div class="lang"><button id="zh" lang="zh-CN">中文</button><button id="en" lang="en">EN</button></div></div>
+</header>
+<noscript>
+  <h1>三个开源工具 · Three open-source tools</h1>
+  <p>交互题需要 JavaScript。Open the demos directly with JavaScript enabled.</p>
+  <p><a href="https://zfen0061-lang.github.io/csv-keycheck/">CSV KeyCheck ↗</a> · <a href="https://zfen0061-lang.github.io/pytest-rollcall/junit/">pytest-rollcall ↗</a> · <a href="https://zfen0061-lang.github.io/queueweave-llm/">QueueWeave ↗</a></p>
+</noscript>
+<main id="main" hidden>
+  <div class="intro"><h1 data-t="title"></h1><p data-t="intro"></p></div>
+  <div class="tabs" role="group" id="tabs">
+    <button data-topic="csv"><span class="num">01</span><span data-t="csv"></span></button>
+    <button data-topic="tests"><span class="num">02</span><span data-t="tests"></span></button>
+    <button data-topic="queue"><span class="num">03</span><span data-t="queue"></span></button>
+  </div>
+  <section class="frame" aria-labelledby="question">
+    <div class="visual">
+      <div class="tag"><span id="tool"></span><span id="version"></span></div>
+      <div class="panel" id="csv">
+        <div class="tabular">
+          <div class="table-name" data-t="orders"></div>
+          <div class="record"><small>A2</small><span><mark>00</mark>123</span></div>
+          <div class="record"><small>A3</small><span>123</span></div>
+        </div>
+        <div class="tabular">
+          <div class="table-name" data-t="ships"></div>
+          <div class="record"><small>B2</small><span>123</span></div>
+          <div class="record"><small>B3</small><span><mark>00</mark>123</span></div>
+        </div>
+      </div>
+      <div class="meter" id="tests" hidden>
+        <div><span data-t="total"></span><b>100</b></div>
+        <div class="venn"><span>30</span><span class="double">30</span><span>30</span><span>?</span></div>
+        <div class="legend"><span data-t="first"></span><span data-t="both"></span><span data-t="second"></span><span data-t="miss"></span></div>
+      </div>
+      <div class="meter" id="queue" hidden>
+        <div><span data-t="hits"></span><b>500 ms</b></div>
+        <div class="bars">
+          <div class="chartrow"><div class="row between"><span data-t="weight24"></span><b>1,644</b></div><div class="track"><i style="--size:41.93%"></i></div></div>
+          <div class="chartrow"><div class="row between"><span data-t="weight1"></span><b>1,709</b></div><div class="track"><i style="--size:43.59%"></i></div></div>
+        </div>
+      </div>
+      <p id="caption" class="note"></p>
+      <p id="proof" hidden></p>
+    </div>
+    <div class="question">
+      <div class="tools"><b id="step"></b><button id="share">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
+        <span id="shareLabel" aria-live="polite"></span>
+      </button></div>
+      <input id="manual" readonly hidden>
+      <h2 id="question" tabindex="-1"></h2>
+      <p id="prompt"></p>
+      <div id="options" class="choices" role="group" aria-labelledby="question"></div>
+      <div aria-live="polite" aria-atomic="true"><div class="explain" id="answer" hidden><b id="verdict"></b><p id="why"></p></div></div>
+      <div class="actions bottom">
+        <a class="go" id="open" target="_blank" rel="noopener noreferrer"><span id="action"></span><span aria-hidden="true">↗</span></a>
+        <button id="next"></button>
+      </div>
+    </div>
+  </section>
+  <div class="public"><p id="tip"></p><div class="row">
+    <a href="https://github.com/zfen0061-lang" id="repo" target="_blank" rel="noopener noreferrer" data-t="source"></a>
+    <a id="feedback" target="_blank" rel="noopener noreferrer" data-t="feedback"></a>
+  </div></div>
+  <footer>
+    <span id="privacy"></span>
+    <a id="more" target="_blank" rel="noopener noreferrer" data-t="more"></a>
+  </footer>
+</main>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const base = 'https://zfen0061-lang.github.io/';
+const local = location.protocol === 'file:';
+const topics = ['csv', 'tests', 'queue'];
+const query = new URLSearchParams(location.search);
+let topic = topics.includes(query.get('case')) ? query.get('case') : 'csv';
+let lang = ['zh','en'].includes(query.get('lang')) ? query.get('lang')
+  : navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+const selected = new Map();
+const text = pair => pair[lang === 'zh' ? 0 : 1];
+const labels = {
+  lab:['开源体验','Open-source demos'],title:['这组数字，你会怎么判断？','What do these numbers tell you?'],
+  intro:['先猜答案，或直接打开开源工具验证。','Make a prediction or try an open-source tool directly.'],
+  csv:['表格合并','CSV joins'],tests:['测试遗漏','Test gaps'],queue:['AI 排队','AI queues'],
+  orders:['订单号','Order ID'],ships:['发货单上的订单号','ID on shipment'],
+  total:['全部测试','Tests in the suite'],first:['仅第一轮','First only'],both:['两轮都跑','Both'],second:['仅第二轮','Second only'],miss:['遗漏','Missed'],
+  hits:['达标请求数','Target hits'],weight24:['对话权重 24','Chat weight 24'],weight1:['对话权重 1','Chat weight 1'],
+  source:['在 GitHub 看源码 ↗','Source on GitHub ↗'],feedback:['用虚构样例反馈 ↗','Report an example ↗'],
+  share:['复制题目链接','Copy question link'],copied:['链接已复制','Link copied'],manual:['已选中，请手动复制','Selected for manual copy'],
+  online:['答案仅保留在当前页面。GitHub 反馈公开可见，请勿上传真实文件。','Your choices stay in this tab. Use fictional examples in public issues.'],
+  offline:['三个演示均可离线打开。复制的是公开链接，访问 GitHub 需要联网。','All demos open offline. Copied links open the public site. GitHub needs a connection.'],
+  more:['再试一道合表题 ↗','Try another CSV puzzle ↗'],
+  next:['下一题 →','Next question →'],again:['回到第一题 ↺','Back to the start ↺']
+};
+const t = key => text(labels[key]);
+const cases = {
+  csv:{
+    name:'CSV KeyCheck', version:'0.3.0', repo:'csv-keycheck', feedback:'feedback',
+    caption:['这里只看两张表的第 2、3 行。按原始文本，A2 配 B3，A3 配 B2。','An excerpt from two tables. As text, A2 matches B3 and A3 matches B2.'],
+    question:['去掉开头的零后，会配成几对？','How many pairs after dropping the zeros?'],
+    prompt:['每张表都有两行。每份订单会和所有编号相同的发货单匹配。','Match every order to every shipment with the same numeric ID. Count the resulting row pairs.'],
+    options:[['2 对','3 对','4 对'],['2 pairs','3 pairs','4 pairs']], correct:2,
+    result:['4 对匹配','4 pairs in total'], proof:['新增匹配　A2 ↔ B2　·　A3 ↔ B3','Extra matches　A2 ↔ B2　·　A3 ↔ B3'],
+    why:['两个编号都变成了 123，每行会配到对面两行。多出的两对是 A2 配 B2、A3 配 B3。','Both IDs become 123. Each of two orders matches two shipments. A2–B2 and A3–B3 are the new pairs.'],
+    action:['在完整表里核对','Check the full tables'],
+    tip:['打开完整样例后点「逐对查看」，找出从 8 对变成 14 对的原因。','In the full example, choose “See extra pairs” to track down all six new matches.'],
+    url:()=>(local?'csv-keycheck.html':base+'csv-keycheck/')+'?lang='+lang+'&demo=join'
+  },
+  tests:{
+    name:'pytest-rollcall', version:'0.2.0', repo:'pytest-rollcall', feedback:'reproduction',
+    caption:['两轮各通过 60 项，斜纹部分是两轮都跑过的 30 项。','Each run passed 60 tests. The striped segment represents 30 tests present in both runs.'],
+    question:['两次都绿了，还有多少项没跑？','Both runs passed. How many tests were missed?'],
+    prompt:['基准里共有 100 项测试。两轮使用相同代码，没有基准外的用例。','The reference suite has 100 tests. Both runs used the same revision and only tests from that suite.'],
+    options:[['0 项','10 项','40 项'],['0 tests','10 tests','40 tests']], correct:1,
+    result:['还漏了 10 项','10 tests are missing'], proof:['实际覆盖 90 项　·　缺少 10 项退款测试','90 seen　·　10 missing refund tests'],
+    why:['60 + 60 − 30 = 90。结算测试跑了两遍，10 项退款测试一次也没跑。','60 + 60 − 30 = 90 distinct tests. The checkout cases ran twice. All ten refund cases were missed.'],
+    action:['找出漏跑的测试','Inspect the missing tests'],
+    tip:['在「未出现」里找退款测试，也可以直接对比自己的 pytest XML 报告。','Look for refund cases under “Missing”, or compare your own pytest XML files.'],
+    url:()=>(local?'pytest-rollcall-junit.html':base+'pytest-rollcall/junit/')+'#'+lang
+  },
+  queue:{
+    name:'QueueWeave LLM', version:'1.2.0', repo:'queueweave-llm', feedback:'replay',
+    caption:['同一批 3,921 条公开请求，12 个并发槽位。首响应不超过 500 毫秒且最终完成才算达标。服务耗时为模拟值。','3,921 public arrivals and 12 workers. Hits need a first token within 500 ms and eventual completion. Service times are simulated.'],
+    question:['总达标数上升，对话请求呢？','More requests hit the target. What about chats?'],
+    prompt:['对话权重从 24 降到 1，代码权重保持 1。你预测达标的对话请求数会怎么变？','Chat weight drops from 24 to 1. Code weight stays at 1. Predict how many chat requests meet the target.'],
+    options:[['变少','不变','变多'],['Fewer','Same','More']], correct:0,
+    result:['对话达标数少了 612 条','612 fewer chat hits'], proof:['对话 1,500 → 888　·　代码 144 → 821','Chat 1,500 → 888　·　Code 144 → 821'],
+    why:['对话从 1,500 降至 888，代码从 144 升至 821。总数多了 65 条。换一批请求，取舍可能不同。','Chat hits fell from 1,500 to 888. Code hits rose from 144 to 821. The total rose by 65. Other workloads may differ.'],
+    action:['切换权重验证','Replay both weights'],
+    tip:['打开实验，点「试试对话权重 1」。也看看拒绝数和首响应 P95。','Open the replay and choose “Try chat weight 1”. Check rejections and first-token p95 too.'],
+    url:()=>(local?'QueueWeave.html':base+'queueweave-llm/')+'#replay=azure-later&lang='+lang+'&workers=12&chat=24'
+  }
+};
+function showResult(){
+  const c = cases[topic], answer = selected.get(topic);
+  const picked = selected.has(topic);
+  $('answer').hidden = !picked;
+  $('proof').hidden = !picked;
+  $('proof').textContent = picked ? text(c.proof) : '';
+  document.querySelector('.venn span:last-child').textContent = selected.has('tests') ? '10' : '?';
+  for (const [i, button] of [...$('options').children].entries()) {
+    button.setAttribute('aria-pressed', String(answer===i));
+  }
+  $('verdict').textContent = picked ? (answer===c.correct ? text(['猜对了！','Correct · ']) : text(['正确答案 · ','Answer · '])) + text(c.result) : '';
+  $('why').textContent = picked ? text(c.why) : '';
+}
+function address(){
+  return base+'try/?'+new URLSearchParams({lang,case:topic});
+}
+function paint(){
+  const c = cases[topic];
+  const step = topics.indexOf(topic);
+  document.documentElement.lang = lang==='zh'?'zh-CN':'en';
+  document.body.dataset.topic = topic;
+  document.title = t(topic)+' · '+c.name+' · Polo';
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const id of ['zh','en']) $(id).setAttribute('aria-pressed',String(id===lang));
+  $('brand').href = base+(lang==='zh'?'zh/':'');
+  $('tabs').setAttribute('aria-label',text(['选择一道题','Choose a question']));
+  for(const btn of document.querySelectorAll('button[data-topic]')){
+    const active = btn.dataset.topic===topic;
+    btn.setAttribute('aria-pressed',String(active));
+    $(btn.dataset.topic).hidden = !active;
+  }
+  $('step').textContent = text(['小实验','Experiment'])+' 0'+(step+1)+' / 03';
+  $('tool').textContent = c.name;
+  $('version').textContent = 'v'+c.version;
+  for(const key of ['question','caption','prompt','action','tip']) $(key).textContent = text(c[key]);
+  $('options').replaceChildren();
+  text(c.options).forEach((value,index)=>{
+    const pick = document.createElement('button');
+    pick.className = 'pick';
+    const letter = document.createElement('small');
+    letter.setAttribute('aria-hidden','true');
+    letter.textContent = 'ABC'[index];
+    pick.append(letter,value);
+    pick.onclick = ()=>{selected.set(topic,index);showResult();};
+    $('options').append(pick);
+  });
+  $('shareLabel').textContent = t('share');
+  $('manual').hidden = true;
+  $('manual').value = '';
+  $('next').textContent = t(step===2?'again':'next');
+  $('open').href = c.url();
+  $('repo').href = 'https://github.com/zfen0061-lang/'+c.repo;
+  $('feedback').href = $('repo').href+'/issues/new?template='+c.feedback+'.md';
+  $('privacy').textContent = t(local?'offline':'online');
+  $('more').href = (local?'six.html':base+'csv-keycheck/six/')+'?lang='+lang;
+  showResult();
+  $('main').hidden = false;
+}
+function navigate(){
+  if (!local) {
+    const url = new URL(location.href);
+    url.search = new URL(address()).search;
+    url.hash = '';
+    history.replaceState(null,'',url);
+  }
+  paint();
+}
+for(const id of ['zh','en']) $(id).onclick=()=>{lang=id;navigate();};
+for(const btn of document.querySelectorAll('button[data-topic]')){
+  btn.onclick=()=>{topic=btn.dataset.topic;navigate();};
+}
+$('next').onclick=()=>{
+  topic = topics[(topics.indexOf(topic)+1)%topics.length];
+  navigate();
+  $('question').focus({preventScroll:true});
+  $('tabs').scrollIntoView({block:'start'});
+};
+$('share').onclick=async ()=>{
+  const url=address();
+  try {
+    await navigator.clipboard.writeText(url);
+    if (address()===url) $('shareLabel').textContent=t('copied');
+  } catch {
+    if (address()!==url) return;
+    const field=$('manual');
+    field.value=url;
+    field.setAttribute('aria-label',t('share'));
+    field.hidden=false;
+    field.focus();
+    field.select();
+    $('shareLabel').textContent=t('manual');
+  }
+};
+paint();
+</script>
+</body>
+</html>
