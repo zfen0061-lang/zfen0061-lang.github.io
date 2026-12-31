@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-PXmS0SS+R0lKm0T2j/k6HioNNjAlPp9ERf8vc8oDltk='; img-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-t/LSczDL+QQxCNqOlnNzq9TTinuo8A7wACuGYqHJaq8='; img-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'">
 <title>三道开源小实验 · Polo</title>
 <meta name="description" content="为什么订单号会多配？两轮测试为什么还有遗漏？更多请求达标，聊天体验会更好吗？先猜结果，再亲手验证。Three small experiments with CSV joins, pytest and LLM scheduling.">
 <meta property="og:type" content="website">
@@ -35,9 +35,9 @@ body[data-topic=queue]{--accent:#6841ab;--strong:#653fb4;--wash:#f4efff;--chip:#
 body,h1,h2,p{margin:0}
 a{color:inherit;text-decoration:none}
 a:hover{text-decoration:underline;text-underline-offset:4px}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #639bff;outline-offset:4px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #639bff;outline-offset:4px}
 [hidden]{display:none!important}
 .shell{width:min(1090px,92%);margin:auto}
 .row,header,.tools,.brand,.lang,.public,.tag,.go,.actions,.tabs,.tabs button,.choices,.pick{display:flex;align-items:center}
@@ -107,6 +107,19 @@ h2{font-weight:730;font-size:clamp(22px,2.3vw,27px);line-height:1.4;letter-spaci
 .public{margin:19px 3px 0;gap:10px;font-size:14px;color:var(--body);flex-wrap:wrap}
 .public .row{gap:18px;flex-wrap:wrap}
 .public a{font-weight:620;color:var(--accent)}
+.reply{font-size:14px;margin:8px 3px 0;max-width:670px}
+.reply summary{width:fit-content;color:var(--accent);padding:10px 0;cursor:pointer;font-weight:650}
+.reply summary:hover{text-decoration:underline;text-underline-offset:4px}
+.reply label,.reply textarea{display:block}
+.reply label{font-weight:640;margin:5px 0 4px}
+.reply p{color:var(--body)}
+.reply textarea{width:100%;resize:vertical;font-size:16px;padding:11px 13px;border:1px solid var(--line);background:var(--panel);border-radius:9px;margin:10px 0}
+.reply textarea[readonly]{background:var(--wash)}
+.reply .row{flex-wrap:wrap;gap:10px 16px}
+.reply button{font-weight:640;color:var(--accent);min-height:39px}
+.reply #copyReply{color:white;background:var(--strong);border-radius:9px;padding:8px 13px}
+.reply button:disabled{opacity:.55;cursor:default}
+#replyStatus{color:var(--accent);font-size:13px}
 footer{margin:32px 0 22px;border-top:1px solid var(--line);padding:18px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--body);font-size:13px}
 #proof{color:var(--accent);background:var(--panel);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:630}
 .explain:empty{display:none}
@@ -223,6 +236,18 @@ footer{margin:32px 0 22px;border-top:1px solid var(--line);padding:18px 0;displa
     <a href="https://github.com/zfen0061-lang" id="repo" target="_blank" rel="noopener noreferrer" data-t="source"></a>
     <a id="feedback" target="_blank" rel="noopener noreferrer" data-t="feedback"></a>
   </div></div>
+  <details class="reply" id="reply">
+    <summary data-t="replyTitle"></summary>
+    <label for="draft" id="replyPrompt"></label>
+    <p id="replyHint" data-t="replyHint"></p>
+    <textarea id="draft" aria-describedby="replyHint" rows="3" maxlength="280" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="copyReply" data-t="copyReply" disabled></button>
+      <button id="clearReply" data-t="clearReply" disabled></button>
+      <span id="replyStatus" role="status"></span>
+    </div>
+    <textarea id="replyFallback" rows="3" readonly hidden spellcheck="false" autocomplete="off"></textarea>
+  </details>
   <footer>
     <span id="privacy"></span>
     <a id="more" target="_blank" rel="noopener noreferrer" data-t="more"></a>
@@ -240,6 +265,7 @@ let topic = topics.includes(query.get('case')) ? query.get('case') : 'csv';
 let lang = ['zh','en'].includes(query.get('lang')) ? query.get('lang')
   : navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 const selected = new Map();
+const drafts = new Map();
 const text = pair => pair[lang === 'zh' ? 0 : 1];
 const labels = {
   lab:['开源体验','Open-source demos'],title:['这组数字，你会怎么判断？','What do these numbers tell you?'],
@@ -248,7 +274,12 @@ const labels = {
   orders:['订单号','Order ID'],ships:['发货单上的订单号','ID on shipment'],
   total:['全部测试','Tests in the suite'],first:['仅第一轮','First only'],both:['两轮都跑','Both'],second:['仅第二轮','Second only'],miss:['遗漏','Missed'],
   hits:['达标请求数','Target hits'],weight24:['对话权重 24','Chat weight 24'],weight1:['对话权重 1','Chat weight 1'],
-  source:['在 GitHub 看源码 ↗','Source on GitHub ↗'],feedback:['用虚构样例反馈 ↗','Report an example ↗'],
+  source:['在 GitHub 看源码 ↗','Source on GitHub ↗'],feedback:['在 GitHub 公开反馈 ↗','Public GitHub issue ↗'],
+  replyTitle:['给分享者回一句，无需登录','Reply to the person who shared this · No sign-in'],
+  replyHint:['只用虚构例子。复制后自行粘贴到聊天里，网页不会代发。刷新会清空草稿。','Use invented examples. Copy and paste your reply into your chat. This page won’t send it for you. Reloading clears drafts.'],
+  copyReply:['复制这条回复','Copy my reply'],clearReply:['清空本题草稿','Clear this draft'],
+  replyCopied:['已复制，可粘贴到聊天里','Copied. Paste it into your chat.'],
+  replyCleared:['本题草稿已清空','Draft cleared for this question.'],
   share:['复制题目链接','Copy question link'],copied:['链接已复制','Link copied'],manual:['已选中，请手动复制','Selected for manual copy'],
   online:['答案仅保留在当前页面。GitHub 反馈公开可见，请勿上传真实文件。','Your choices stay in this tab. Use fictional examples in public issues.'],
   offline:['三个演示均可离线打开。复制的是公开链接，访问 GitHub 需要联网。','All demos open offline. Copied links open the public site. GitHub needs a connection.'],
@@ -259,6 +290,7 @@ const t = key => text(labels[key]);
 const cases = {
   csv:{
     name:'CSV KeyCheck', version:'0.3.0', repo:'csv-keycheck', feedback:'feedback',
+    ask:['在你的场景里，00123 和 123 该不该匹配？你会看哪一列确认？','Would you match 00123 with 123? Which column would you check first?'],
     caption:['这里只看两张表的第 2、3 行。按原始文本，A2 配 B3，A3 配 B2。','An excerpt from two tables. As text, A2 matches B3 and A3 matches B2.'],
     question:['去掉开头的零后，会配成几对？','How many pairs after dropping the zeros?'],
     prompt:['每张表都有两行。每份订单会和所有编号相同的发货单匹配。','Match every order to every shipment with the same numeric ID. Count the resulting row pairs.'],
@@ -271,6 +303,7 @@ const cases = {
   },
   tests:{
     name:'pytest-rollcall', version:'0.2.0', repo:'pytest-rollcall', feedback:'reproduction',
+    ask:['看到两次测试都通过，你还会检查什么？哪一步最费时间？','After two green runs, what would you check next? Which step takes the most time?'],
     caption:['两轮各通过 60 项，斜纹部分是两轮都跑过的 30 项。','Each run passed 60 tests. The striped segment represents 30 tests present in both runs.'],
     question:['两次都绿了，还有多少项没跑？','Both runs passed. How many tests were missed?'],
     prompt:['基准里共有 100 项测试。两轮使用相同代码，没有基准外的用例。','The reference suite has 100 tests. Both runs used the same revision and only tests from that suite.'],
@@ -283,6 +316,7 @@ const cases = {
   },
   queue:{
     name:'QueueWeave LLM', version:'1.2.0', repo:'queueweave-llm', feedback:'replay',
+    ask:['你会优先保证对话体验，还是让更多请求达标？为什么？','Would you prioritize chat responsiveness or total hits? What would guide that choice?'],
     caption:['同一批 3,921 条公开请求，12 个并发槽位。首响应不超过 500 毫秒且最终完成才算达标。服务耗时为模拟值。','3,921 public arrivals and 12 workers. Hits need a first token within 500 ms and eventual completion. Service times are simulated.'],
     question:['总达标数上升，对话请求呢？','More requests hit the target. What about chats?'],
     prompt:['对话权重从 24 降到 1，代码权重保持 1。你预测达标的对话请求数会怎么变？','Chat weight drops from 24 to 1. Code weight stays at 1. Predict how many chat requests meet the target.'],
@@ -310,6 +344,57 @@ function showResult(){
 function address(){
   return base+'try/?'+new URLSearchParams({lang,case:topic});
 }
+let linkRevision = 0;
+function resetLink(){
+  linkRevision++;
+  $('shareLabel').textContent=t('share');
+  $('manual').hidden=true;
+  $('manual').value='';
+}
+let replyRevision = 0;
+function refreshReply(message=''){
+  replyRevision++;
+  $('copyReply').disabled = !$('draft').value.trim();
+  $('clearReply').disabled = !$('draft').value;
+  $('replyStatus').textContent = message;
+  $('replyFallback').value = '';
+  $('replyFallback').hidden = true;
+}
+$('draft').oninput=()=>{
+  if ($('draft').value) drafts.set(topic,$('draft').value);
+  else drafts.delete(topic);
+  refreshReply();
+};
+$('clearReply').onclick=()=>{
+  drafts.delete(topic);
+  $('draft').value='';
+  refreshReply(t('replyCleared'));
+  $('draft').focus();
+};
+$('copyReply').onclick=async ()=>{
+  const draft=$('draft').value.trim();
+  if (!draft) return;
+  resetLink();
+  refreshReply();
+  const revision=replyRevision;
+  const message=cases[topic].name+' · '+draft;
+  try {
+    await navigator.clipboard.writeText(message);
+    if (revision===replyRevision) $('replyStatus').textContent=t('replyCopied');
+  } catch {
+    if (revision!==replyRevision || !$('reply').open) return;
+    const field=$('replyFallback');
+    field.value=message;
+    field.setAttribute('aria-label',t('copyReply'));
+    field.hidden=false;
+    field.focus();
+    field.select();
+    $('replyStatus').textContent=t('manual');
+  }
+};
+$('reply').ontoggle=()=>{
+  if (!$('reply').open) refreshReply();
+};
 function paint(){
   const c = cases[topic];
   const step = topics.indexOf(topic);
@@ -340,13 +425,16 @@ function paint(){
     pick.onclick = ()=>{selected.set(topic,index);showResult();};
     $('options').append(pick);
   });
-  $('shareLabel').textContent = t('share');
-  $('manual').hidden = true;
-  $('manual').value = '';
+  resetLink();
   $('next').textContent = t(step===2?'again':'next');
   $('open').href = c.url();
   $('repo').href = 'https://github.com/zfen0061-lang/'+c.repo;
   $('feedback').href = $('repo').href+'/issues/new?template='+c.feedback+'.md';
+  if ($('reply').dataset.topic!==topic) $('reply').open=false;
+  $('reply').dataset.topic=topic;
+  $('replyPrompt').textContent=c.name+' · '+text(c.ask);
+  $('draft').value=drafts.get(topic)||'';
+  refreshReply();
   $('privacy').textContent = t(local?'offline':'online');
   $('more').href = (local?'six.html':base+'csv-keycheck/six/')+'?lang='+lang;
   showResult();
@@ -372,12 +460,15 @@ $('next').onclick=()=>{
   $('tabs').scrollIntoView({block:'start'});
 };
 $('share').onclick=async ()=>{
+  refreshReply();
+  resetLink();
+  const revision=linkRevision;
   const url=address();
   try {
     await navigator.clipboard.writeText(url);
-    if (address()===url) $('shareLabel').textContent=t('copied');
+    if (revision===linkRevision) $('shareLabel').textContent=t('copied');
   } catch {
-    if (address()!==url) return;
+    if (revision!==linkRevision) return;
     const field=$('manual');
     field.value=url;
     field.setAttribute('aria-label',t('share'));

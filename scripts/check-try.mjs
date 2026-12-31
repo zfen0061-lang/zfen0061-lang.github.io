@@ -40,6 +40,7 @@ try {
   });
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{
+      if(window.holdCopy) await new Promise(ok=>{window.finishCopy=ok;});
       if(window.denyCopy) throw new Error('Copy disabled');
       window.written=value;
     }}});
@@ -96,6 +97,64 @@ try {
       assert.equal(await page.evaluate(()=>window.written),url);
     }
   }
+  // A private reply must never enter a shared URL, the public issue template, or a different topic.
+  for(const [lang,alt] of [['zh','en'],['en','zh']]) {
+    for(const mode of [publicURL+'try/',pathToFileURL(entry).href]){
+      const query='?lang='+lang+'&case=csv';
+      await page.setViewportSize({width:320,height:720});
+      await page.goto(mode+query);
+      const draft=$('#draft'), trigger=$('#reply summary'), reply=$('#copyReply');
+      const demo='A2 vs B2 <sample> · 示例\n☘ #path?token=hidden';
+      const issue=await $('#feedback').getAttribute('href');
+      await trigger.click();
+      assert.ok(await reply.isDisabled());
+      await draft.fill(' \n');
+      assert.ok(await reply.isDisabled());
+      await draft.fill(demo);
+      await checkWidth('reply at 320px');
+      await reply.click();
+      assert.equal(await page.evaluate(()=>window.written),'CSV KeyCheck · '+demo);
+      assert.ok((await $('#replyStatus').textContent()).length);
+      await $('#share').click();
+      assert.equal(await page.evaluate(()=>window.written),publicURL+'try/'+query);
+      assert.equal(await $('#replyStatus').textContent(),'');
+      assert.equal(await $('#feedback').getAttribute('href'),issue);
+      assert.equal(page.url(),mode+query);
+      assert.equal(await page.locator('sample').count(),0);
+      await $('#'+alt).click();
+      assert.equal(await draft.inputValue(),demo);
+      await page.evaluate(()=>{window.denyCopy=true;});
+      await reply.click();
+      assert.equal(await $('#replyFallback').inputValue(),'CSV KeyCheck · '+demo);
+      assert.ok(await $('#replyFallback').evaluate(el=>el.selectionStart===0&&el.selectionEnd===el.value.length));
+      await checkWidth('manual reply');
+      await $('#next').click();
+      assert.equal(await $('#replyFallback').inputValue(),'');
+      assert.equal(await draft.inputValue(),'');
+      assert.equal(await draft.isVisible(),false);
+      await trigger.click();
+      await draft.fill('tests sample');
+      await page.evaluate(()=>{window.holdCopy=true;});
+      await reply.click();
+      await page.waitForFunction(()=>typeof window.finishCopy==='function');
+      await $('button[data-topic=queue]').click();
+      await page.evaluate(()=>window.finishCopy());
+      assert.equal(await $('#replyFallback').inputValue(),'');
+      assert.equal(await $('#replyStatus').textContent(),'');
+      assert.equal(await draft.inputValue(),'');
+      await $('button[data-topic=csv]').click();
+      await trigger.click();
+      assert.equal(await draft.inputValue(),demo);
+      await $('#clearReply').click();
+      assert.ok(await reply.isDisabled());
+      assert.equal(await draft.inputValue(),'');
+      await $('button[data-topic=tests]').click();
+      assert.equal(await draft.inputValue(),'tests sample');
+      await page.reload();
+      await $('button[data-topic=tests]').click();
+      assert.equal(await draft.inputValue(),'');
+    }
+  }
   await page.goto(publicURL+'try/?lang=fake&case=__proto__');
   assert.equal(await $('body').getAttribute('data-topic'),'csv');
   assert.equal(await $('.pick').count(),3);
@@ -112,7 +171,7 @@ try {
     await $('#open').waitFor();
     await page.screenshot({path:'public/try/preview.png'});
   }
-  console.log('Three experiments · two languages · seven widths · link privacy · file mode · no external loads');
+  console.log('Three experiments · two languages · seven widths · link privacy · draft isolation · file mode · no external loads');
 } finally {
   await browser.close();
 }
