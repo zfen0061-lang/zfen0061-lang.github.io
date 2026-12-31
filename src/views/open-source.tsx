@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, GitMerge } from 'lucide-react';
 import { Intro } from '../components/projects';
 import { ContributionBrowser } from '../components/filters';
 import { projects } from '../projects';
-import { community, contributions, observedOn, pull, stages, states } from '../contributions';
+import { community, contributions, mergedContributions, observedOn, pull, stages, states } from '../contributions';
 import { github, local, say, submissions } from '../site';
 import type { Localized } from './info';
 
@@ -11,18 +11,25 @@ export function OpenSource({lang}: Localized) {
   const zh = lang === 'zh';
   const count = contributions.length;
   const ownCount = projects.filter(p => p.access === 'public').length;
-  const merged = contributions.find(c=>c.repo==='matraic/m3e')!;
+  const dialogFix = mergedContributions.find(c=>c.repo==='matraic/m3e')!;
   return <>
     <Intro label={zh?'作品与协作':'Projects and collaboration'} title={zh?'开源贡献':'Open source'}>
       <p>{zh
-        ? `这里有我提交的 ${count} 个外部 PR、${ownCount} 个公开项目和 ${community.length} 条社区记录。按进度查看 PR，同一阶段按上游仓库星数从高到低排列。`
-        : `Explore ${count} upstream pull requests, ${ownCount} public projects and ${community.length} community posts. Within each stage, projects are ordered by upstream stars.`}</p>
+        ? `我向其他项目提交了 ${count} 个 PR，其中 ${mergedContributions.length} 个已合入主分支。这里也收录了 ${ownCount} 个公开项目和 ${community.length} 条社区记录。`
+        : `Maintainers merged ${mergedContributions.length} of my ${count} upstream pull requests. Explore those changes alongside ${ownCount} public projects and ${community.length} community posts.`}</p>
       <nav aria-label={zh?'按进度筛选外部 PR':'Filter upstream pull requests by stage'} className="pr-summary">
-        {stages.map(stage => <a key={stage} href={'?category='+stage+'#patches'} className={'stage-link '+stage}>
-          <span>{say(lang,states[stage])}<ArrowRight aria-hidden="true"/></span>
-          <strong>{contributions.filter(p=>p.state===stage).length}</strong>
-        </a>)}
+        {stages.map(stage => {
+          const total = contributions.filter(p=>p.state===stage).length;
+          const label = say(lang,states[stage]);
+          return total ? <a key={stage} href={'?category='+stage+'#patches'} className={'stage-link '+stage}>
+            <span>{label}<ArrowRight aria-hidden="true"/></span><strong>{total}</strong>
+          </a> : <div key={stage} className={'stage-link '+stage}><span>{label}</span><strong>0</strong></div>;
+        })}
       </nav>
+      <div className="links merged-index">
+        <span className="pr-status merged"><GitMerge aria-hidden="true"/>{zh?'已合并':'Merged'}</span>
+        {mergedContributions.map(p=><a key={p.repo} href={pull(p)}>{p.project} #{p.number}<ArrowUpRight aria-hidden="true"/></a>)}
+      </div>
       <div className="links">
         <a href={local(lang,'/open-source/')+'#patches'}>{zh?'全部记录':'All contributions'}<ArrowRight/></a>
         <a href="?category=projects#patches">{zh?'试用工具':'Try the tools'}<ArrowRight/></a>
@@ -36,9 +43,9 @@ export function OpenSource({lang}: Localized) {
         <h2>{zh?'键盘可以到达按钮，却读不到正文。':'The footer was reachable. The message wasn’t.'}</h2>
         <p>{zh?'M3E 的长弹窗中，键盘焦点会跳过滚动正文，直接落在底部按钮上。补丁只在正文溢出且内部没有其他可聚焦元素时加入一个 Tab 停靠点。两个新增场景在原版中失败，修复后 Chromium 下的 42 个弹窗场景全部通过。':'In a long M3E dialog, focus jumped straight to a footer button. The fix adds a tab stop only when the message overflows and has no tabbable child. Both new scenarios failed on the original build. All 42 Chromium dialog scenarios passed with the patch.'}</p>
         <div className="links">
-          <a href={pull(merged)}>M3E #222<ArrowUpRight/></a>
-          <a href="https://github.com/matraic/m3e/commit/57753340d6376dea0452f96e9f01eb8eba4c79c9">{zh?'上游提交':'Commit on main'}<ArrowUpRight/></a>
-          <a href={pull(merged)+'#issuecomment-8195826935'}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight/></a>
+          <a href={pull(dialogFix)}>M3E #222<ArrowUpRight/></a>
+          <a href={dialogFix.evidence.commit}>{zh?'上游提交':'Commit on main'}<ArrowUpRight/></a>
+          <a href={pull(dialogFix)+'#issuecomment-8195826935'}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight/></a>
         </div>
       </div>
       <div className="keys-picture" aria-hidden="true">
@@ -54,7 +61,7 @@ export function OpenSource({lang}: Localized) {
         <p className="report-scope">{zh?'记录由 AI 编程助手使用合成数据复现，尚未独立复核。本条按问题报告列出。':'An AI coding assistant ran the synthetic reproduction. Independent verification is pending.'}</p>
         <div className="links">
           <a href="https://github.com/agentscope-ai/QwenPaw/issues/9554">QwenPaw #9554<ArrowUpRight/></a>
-          <span className="mono">★ 38,834 {zh?'上游星标':'upstream stars'} · <time dateTime={observedOn}>{observedOn}</time></span>
+          <span className="mono">★ 38,849 {zh?'上游星标':'upstream stars'} · <time dateTime={observedOn}>{observedOn}</time></span>
         </div>
       </div>
       <table>
@@ -65,9 +72,9 @@ export function OpenSource({lang}: Localized) {
     </section>
     <div className="section-head" id="patches"><h2>{zh?'贡献索引':'All contributions'}</h2>
       <a className="text-link" href={submissions}>{zh?'最新 PR':'Latest on GitHub'}<ArrowUpRight/></a></div>
-    <p className="explain">{zh?'“评审中”表示项目已添加 in-review 标签。“其他开放 PR”包括尚未合并、也没有该标签的非草稿。部分实现和回归测试使用了 OpenAI Codex 辅助。':'In review means the project applied its in-review label. Open PR groups the remaining non-draft requests. OpenAI Codex assisted with implementation and testing on several of these patches.'}</p>
+    <p className="explain">{zh?'各组按上游星数降序排列。已合并的 PR 以主分支提交为准。仍开放且标有 in-review 的 PR 单列为评审中。部分实现和回归测试使用了 OpenAI Codex 辅助。':'Each stage is sorted by upstream stars. Merged entries link to the main branch. “In review” covers open PRs labeled in-review. OpenAI Codex assisted with implementation and testing on several of these patches.'}</p>
     <ContributionBrowser lang={lang}/>
-    <div className="under-grid"><a className="text-link" href="https://github.com/sat-06/PaperMindAI/issues/21#issuecomment-8196835778">{zh?'PaperMindAI 维护者反馈':'PaperMindAI feedback'}<ArrowUpRight/></a>
+    <div className="under-grid"><a className="text-link" href="https://github.com/sat-06/PaperMindAI/pull/44#pullrequestreview-6570940210">{zh?'PaperMindAI 批准记录':'PaperMindAI approval'}<ArrowUpRight/></a>
       <Link prefetch={false} href={local(lang,'/engineering/')} className="text-link">{zh?'交互式技术笔记':'Interactive notes'}<ArrowRight/></Link>
     </div>
   </>;

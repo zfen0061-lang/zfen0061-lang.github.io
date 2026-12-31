@@ -9,64 +9,74 @@ export const disciplines = {
 export const states = {
   merged: ['Merged', '已合并'],
   review: ['In review', '评审中'],
-  open: ['Open PR', '其他开放 PR'],
+  open: ['Open PR', '开放中'],
   draft: ['Draft', '草稿'],
 } satisfies Record<string, Words>;
 
-export interface Contribution {
+type MergeEvidence = { commit: string } & ({ approval: string } | { feedback: string });
+type Stage = keyof typeof states;
+type PendingStage = Exclude<Stage, 'merged'>;
+
+export type Contribution = {
   project: string;
   repo: string;
   number: number;
   category: keyof typeof disciplines;
   change: Words;
-  state: keyof typeof states;
   stars: number;
   issue: number | null;
-}
+} & ({ state: 'merged'; evidence: MergeEvidence } | { state: PendingStage });
 
 // GitHub stargazerCount on the upstream repositories, not stars on my forks.
-export const observedOn = '2026-12-30';
+export const observedOn = '2026-12-31';
 export const stages = Object.keys(states) as Contribution['state'][];
 const upstreamStars = {
   'AlaSQL/alasql': 7304,
-  'Choices-js/Choices': 6816,
-  'antvis/G2': 12700,
-  'apache/echarts': 68158,
-  'chartist-js/chartist': 13472,
-  'codex-team/editor.js': 32028,
+  'Choices-js/Choices': 6817,
+  'antvis/G2': 12699,
+  'apache/echarts': 68178,
+  'chartist-js/chartist': 13473,
+  'codex-team/editor.js': 32029,
   'dermotduffy/advanced-camera-card': 1253,
   'django-json-api/django-rest-framework-json-api': 1254,
   'frictionlessdata/frictionless-py': 870,
-  'hhatto/autopep8': 4653,
-  'jieter/django-tables2': 2005,
-  'made-in-common/taze': 4316,
+  'hhatto/autopep8': 4652,
+  'jieter/django-tables2': 2004,
+  'made-in-common/taze': 4317,
   'matraic/m3e': 382,
-  'mdx-js/mdx': 19916,
-  'morluto/rea': 516841,
-  'openng-org/optimus-ui': 878,
+  'mdx-js/mdx': 19918,
+  'morluto/rea': 517864,
+  'openng-org/optimus-ui': 880,
   'prompt-toolkit/python-prompt-toolkit': 10647,
-  'pyparsing/pyparsing': 2498,
+  'pyparsing/pyparsing': 2499,
   'sat-06/PaperMindAI': 2,
-  'spartan-ng/spartan': 3038,
-  'sphinx-doc/sphinx': 8133,
-  'spotify/luigi': 18812,
-  'stablyai/orca': 225431,
-  'wanasit/chrono': 5312,
+  'spartan-ng/spartan': 3039,
+  'sphinx-doc/sphinx': 8135,
+  'spotify/luigi': 18813,
+  'stablyai/orca': 227488,
+  'wanasit/chrono': 5311,
 };
 
-function patch(project: string, repo: keyof typeof upstreamStars, number: number, issue: number | null, category: Contribution['category'], en: string, zh: string, state: Contribution['state'] = 'open'): Contribution {
-  return { project, repo, number, issue, category, change: [en, zh], state, stars: upstreamStars[repo] };
+function patch(project: string, repo: keyof typeof upstreamStars, number: number, issue: number | null, category: Contribution['category'], en: string, zh: string, status: PendingStage | MergeEvidence = 'open'): Contribution {
+  const change: Words = [en, zh];
+  const info = { project, repo, number, issue, category, change, stars: upstreamStars[repo] };
+  return typeof status === 'string'
+    ? { ...info, state: status }
+    : { ...info, state: 'merged', evidence: status };
 }
 export const pull = (p: Contribution) => 'https://github.com/' + p.repo + '/pull/' + p.number;
 
 // A merged label needs evidence in the upstream repository. The linked PR is the live record.
 export const contributions: Contribution[] = [
   patch('M3E', 'matraic/m3e', 222, 219, 'ui',
-    'Make overflowing dialog text reachable with Tab and Page Down when there is no focusable child.',
-    '当长弹窗里没有可聚焦的子元素时，允许用户用 Tab 进入正文，再用翻页键滚动。', 'merged'),
+    'Restored keyboard scrolling in long dialogs with no focusable content. All 42 Chromium dialog tests passed.',
+    '修复键盘用户无法滚动长弹窗正文的问题。Chromium 下 42 项弹窗测试全部通过。', {
+      commit: 'https://github.com/matraic/m3e/commit/57753340d6376dea0452f96e9f01eb8eba4c79c9',
+      feedback: 'https://github.com/matraic/m3e/pull/222#issuecomment-8195826935',
+    }),
   patch('REA', 'morluto/rea', 26551, null, 'ui',
-    'Kept the footer link reachable by keyboard and click under all 26 language suggestions at 320 px. Author sign-off pending.',
-    '修复语言提示条遮挡页脚链接的问题。320 像素宽下实测 26 种语言提示，均可用键盘和鼠标访问。待作者确认。', 'draft'),
+    'Kept the footer link reachable by keyboard and click under all 26 language suggestions at 320 px. Ready for maintainer review.',
+    '修复语言提示条遮挡页脚链接的问题。320 像素宽下实测 26 种语言提示，均可用键盘和鼠标访问。已送审，等待维护者评审。'),
   patch('Orca', 'stablyai/orca', 93592, 86002, 'tools',
     'Let busy hosts cap concurrent Git jobs across workspaces and reuse successful directory listings. Keep the existing defaults.',
     '允许同一主机上的多个工作区共用 Git 并发上限，复用成功获取的目录列表，保留原有默认行为。'),
@@ -74,8 +84,11 @@ export const contributions: Contribution[] = [
     'Refresh the data view after chart updates while preserving unsaved edits. All five regression tests passed. Awaiting review.',
     '图表更新后刷新已打开的数据视图，保留用户尚未保存的输入。5 项回归测试通过，等待评审。'),
   patch('PaperMindAI', 'sat-06/PaperMindAI', 44, 21, 'data',
-    'Mapped required pages to citation positions. With the revised synthetic papers, 7 of 8 questions had complete evidence at k = 3.',
-    '按维护者意见补充合成论文与证据覆盖评测，逐一标注引用位置。取前三页时，8 道题中有 7 道证据齐全。'),
+    'Built an offline retrieval benchmark that maps citations to source pages. Increasing retrieval depth from 3 to 6 improved evidence coverage from 7/8 to 8/8 questions.',
+    '开发离线检索评测工具，逐页核对引用。合成样本中，检索深度从 3 增至 6 时，证据齐全的问题从 7/8 增至 8/8。', {
+      commit: 'https://github.com/sat-06/PaperMindAI/commit/c9d4dc9f7403b0d05ecdf005d3caf8820756097c',
+      approval: 'https://github.com/sat-06/PaperMindAI/pull/44#pullrequestreview-6570940210',
+    }),
   patch('Editor.js', 'codex-team/editor.js', 3125, 2976, 'ui',
     'Anchor block controls to the first input with a layout box. Two new Cypress cases reproduced the positioning bug. All 11 passed after the fix.',
     '按首个有实际布局的输入框定位工具栏，避免隐藏字段把按钮推到页顶。两个新增场景复现问题，修复后 11 项 Cypress 测试全部通过。'),
@@ -128,13 +141,18 @@ export const contributions: Contribution[] = [
     'Keep the last media filter option clickable beyond the edge of a short drawer.',
     '调整媒体筛选下拉层，让较矮抽屉外的最后一个选项仍可点击。'),
   patch('Optimus UI', 'openng-org/optimus-ui', 2664, 2662, 'ui',
-    'Fixed right-to-left panel placement. After review, narrowed the patch and tested both directions during the opening animation.',
-    '修复从右向左布局时浮层越界的问题。根据评审意见缩小改动范围，补测两种布局方向下的展开动画。', 'review'),
+    'Fixed date pickers sliding off screen in right-to-left layouts and a 5.25 px shift during the opening animation. All 154 focused tests passed.',
+    '修复从右向左布局时日期选择器越界及展开动画中偏移 5.25 像素的问题。154 项针对性测试全部通过。', {
+      commit: 'https://github.com/openng-org/optimus-ui/commit/f9484e689f3ed4ca510b26b9b1c9ea82f6761d2d',
+      approval: 'https://github.com/openng-org/optimus-ui/pull/2664#pullrequestreview-6565902495',
+    }),
   patch('Frictionless', 'frictionlessdata/frictionless-py', 1918, 1849, 'data',
     'Preserve four-digit years such as 0001 through a calendar field round trip.',
     '读写日期字段时保留 0001 等四位年份，避免写回后丢失前导零。'),
 ].sort((a, b) => stages.indexOf(a.state) - stages.indexOf(b.state) ||
   b.stars - a.stars || a.repo.localeCompare(b.repo));
+
+export const mergedContributions = contributions.filter(p => p.state === 'merged');
 
 export interface CommunityNote {
   subject: string;

@@ -74,12 +74,15 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
       </a>
       <div className="pr-evidence">
         {p.issue && <a href={'https://github.com/'+p.repo+'/issues/'+p.issue}>{zh?'原始问题':'Issue'} #{p.issue}<ArrowUpRight aria-hidden="true"/></a>}
-        {p.repo === 'matraic/m3e' && p.number === 222 ? <a href="https://github.com/matraic/m3e/commit/57753340d6376dea0452f96e9f01eb8eba4c79c9">{zh?'主分支提交':'Commit on main'}<ArrowUpRight aria-hidden="true"/></a> :
-          <a href={pull(p)+'/files'}>{zh?'代码改动':'Changes'}<ArrowUpRight aria-hidden="true"/></a>}
-        {['stablyai/orca', 'spotify/luigi', 'sat-06/PaperMindAI'].includes(p.repo) && <a href={pull(p)+'/checks'}>{zh?'自动检查':'Checks'}<ArrowUpRight aria-hidden="true"/></a>}
-        {p.repo === 'openng-org/optimus-ui' && <a href={pull(p)+'#issuecomment-8198686397'}>{zh?'评审意见':'Review feedback'}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.state === 'merged' ? <>
+          <a href={p.evidence.commit}>{zh?'主分支提交':'Commit on main'}<ArrowUpRight aria-hidden="true"/></a>
+          {'approval' in p.evidence
+            ? <a href={p.evidence.approval}>{zh?'批准记录':'Approval'}<ArrowUpRight aria-hidden="true"/></a>
+            : <a href={p.evidence.feedback}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}
+        </> : <a href={pull(p)+'/files'}>{zh?'代码改动':'Changes'}<ArrowUpRight aria-hidden="true"/></a>}
+        {['stablyai/orca', 'spotify/luigi', 'morluto/rea'].includes(p.repo) && <a href={pull(p)+'/checks'}>{zh?'自动检查':'Checks'}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.repo === 'openng-org/optimus-ui' && <a href={pull(p)+'#issuecomment-8198686397'}>{zh?'初次评审':'First review'}<ArrowUpRight aria-hidden="true"/></a>}
         {p.repo === 'sat-06/PaperMindAI' && <a href="https://github.com/sat-06/PaperMindAI/issues/21#issuecomment-8196835778">{zh?'维护者建议':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}
-        {p.repo === 'morluto/rea' && <a href="https://github.com/morluto/rea/blob/main/CONTRIBUTING.md#pull-request-ownership-and-readiness">{zh?'作者确认要求':'Author requirements'}<ArrowUpRight aria-hidden="true"/></a>}
       </div>
     </li>)}</ul>
     <p className="star-context">{zh?'星数属于对应的上游仓库。星数和 PR 状态记录于 ':'Stars belong to the upstream repositories. Star counts and PR status recorded on '}

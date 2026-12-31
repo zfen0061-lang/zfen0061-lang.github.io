@@ -171,7 +171,12 @@ html:lang(zh) .pr-desc { line-height:1.85 }
 .stage-link.merged { background:var(--purple-tint) }
 .stage-link.merged strong { color:var(--purple) }
 .stage-link.draft strong { color:var(--body) }
-.stage-link:is(:hover,:focus-visible) { border-color:var(--blue) }
+a.stage-link:is(:hover,:focus-visible) { border-color:var(--blue) }
+div.stage-link { background:var(--soft) }
+div.stage-link :is(span,strong) { color:var(--muted) }
+.links.merged-index { margin-top:22px; gap:10px 20px }
+.links.merged-index a { color:var(--purple) }
+.links.merged-index a:hover { text-decoration:underline; text-underline-offset:4px }
 .pr > .pr-main { padding-bottom:12px }
 .pr-evidence { display:flex; align-items:center; flex-wrap:wrap; gap:4px 20px; padding:0 8px 17px }
 .pr-evidence a { display:inline-flex; gap:4px; align-items:center; font-weight:680; font-size:13px; min-height:28px; color:var(--blue) }

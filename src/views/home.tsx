@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { CirclePlay, ArrowRight, ArrowUpRight, FileSearch, Save, MousePointerClick } from 'lucide-react';
 import { demoUrl, expenseDemo, projects, sixMatchDemo } from '../projects';
-import { community, contributions, pull } from '../contributions';
+import { community, contributions, mergedContributions, pull } from '../contributions';
 import { github, local, say } from '../site';
 import { Access, PRList, ProjectCard, SectionTitle } from '../components/projects';
 import type { Localized } from './info';
@@ -80,6 +80,7 @@ export function Home({lang}: Localized) {
     <section className="index-section" id="contributions">
       <SectionTitle label={zh ? '02 / 开源社区' : '02 / Contributions'} title={zh ? '开源贡献' : 'Open source'} href={oss} link={zh ? '查看全部贡献' : 'All contributions'}/>
       <div className="links work-nav">
+        <Link prefetch={false} href={oss + '?category=merged#patches'}>{zh ? mergedContributions.length + ' 个已合并 PR' : mergedContributions.length + ' merged PRs'}<ArrowRight/></Link>
         <Link prefetch={false} href={oss + '?category=projects#patches'}>{zh ? publicCount + ' 个公开项目' : publicCount + ' public projects'}<ArrowRight/></Link>
         <Link prefetch={false} href={oss + '?category=prs#patches'}>{zh ? contributions.length + ' 个外部 PR' : contributions.length + ' upstream PRs'}<ArrowRight/></Link>
         <Link prefetch={false} href={oss + '?category=community#patches'}>{zh ? community.length + ' 条社区记录' : community.length + ' community posts'}<ArrowRight/></Link>

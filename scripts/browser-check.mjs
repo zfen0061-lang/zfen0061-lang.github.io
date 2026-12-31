@@ -219,6 +219,11 @@ try {
   await desktop.locator('.language').click();
   await desktop.waitForURL(url=>url.pathname==='/zh/projects/'&&url.searchParams.get('q')==='queue');
   await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===1);
+  for (const prefix of ['/','/zh/']) {
+    await desktop.goto(base+prefix);
+    assert.equal(await desktop.locator('#contributions a[href$="?category=merged#patches"]').count(),1);
+    assert.deepEqual(await desktop.locator('#contributions .pr-main').evaluateAll(rows=>rows.map(row=>row.href.split('/').at(-1))),['2664','222','44','26551','93592']);
+  }
   await desktop.goto(base+'/open-source/');
   assert.equal(await desktop.locator('.report-callout a').getAttribute('href'),'https://github.com/agentscope-ai/QwenPaw/issues/9554');
   assert.deepEqual(await desktop.locator('.report-callout tbody td').allTextContents(),['1','0','0']);
@@ -238,13 +243,24 @@ try {
   assert.deepEqual(order,[...order].sort(byProgress));
   assert.deepEqual(await desktop.locator('.pr-summary strong').allTextContents(),stages.map(stage=>String(order.filter(x=>x.stage===stage).length)));
   assert.equal(await desktop.locator('.pr-evidence a[href*="/issues/"]:not([href*="#"])').count(),23);
-  assert.ok(order[0].url.endsWith('/m3e/pull/222'));
-  assert.ok(order[1].url.endsWith('/optimus-ui/pull/2664'));
-  assert.ok(order[2].url.endsWith('/orca/pull/93592'));
-  for (const slug of ['stablyai/orca/pull/93592', 'spotify/luigi/pull/3559', 'sat-06/PaperMindAI/pull/44']) {
+  const merged = order.filter(row=>row.stage==='merged').map(row=>row.url);
+  assert.deepEqual(merged.map(url=>url.split('/').at(-1)),['2664','222','44']);
+  assert.deepEqual(await desktop.locator('.merged-index a').evaluateAll(links=>links.map(a=>a.href)),merged);
+  const open = order.filter(row=>row.stage==='open');
+  assert.ok(open[0].url.endsWith('/rea/pull/26551'));
+  assert.ok(open[1].url.endsWith('/orca/pull/93592'));
+  assert.equal(await desktop.locator('.pr-evidence a[href*="/commit/"]').count(),merged.length);
+  assert.equal(await desktop.locator('.pr-evidence a[href*="#pullrequestreview-"]').count(),2);
+  for (const url of merged) {
+    const row = desktop.locator('.pr').filter({has:desktop.locator('.pr-main[href="'+url+'"]')});
+    assert.equal(await row.locator('a[href^="'+url.split('/pull/')[0]+'/commit/"]').count(),1);
+  }
+  for (const slug of ['stablyai/orca/pull/93592', 'spotify/luigi/pull/3559', 'morluto/rea/pull/26551']) {
     assert.equal(await desktop.locator('.pr-evidence a[href="https://github.com/'+slug+'/checks"]').count(),1);
   }
-  assert.equal(order.at(-1).stage,'draft');
+  for (const stage of stages) {
+    assert.equal(await desktop.locator('a.stage-link.'+stage).count(),Number(order.some(row=>row.stage===stage)));
+  }
   assert.equal(await desktop.locator('.work-group').first().locator('.pr').count(),submissions);
   await shot(desktop,'status-overview',false);
   assert.ok(upstreamLinks.every(link=>/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+$/.test(link)));
@@ -263,8 +279,8 @@ try {
     assert.ok(repoLinks.includes('https://github.com/zfen0061-lang/'+slug));
     assert.equal(await desktop.locator('.release-list a[href*="github.io/'+slug+'/"]').count(),1);
   }
-  assert.equal(await desktop.locator('.pr a[href$="/2664"] .review').count(),1);
-  assert.equal(await desktop.locator('.pr a[href$="/26551"] .draft').count(),1);
+  assert.equal(await desktop.locator('.pr a[href$="/2664"] .merged').count(),1);
+  assert.equal(await desktop.locator('.pr a[href$="/26551"] .open').count(),1);
   await selectCategory('Projects');
   assert.equal(await desktop.locator('.pr,.community-list').count(),0);
   await indexQuery.fill('pytest-rollcall');
@@ -280,18 +296,19 @@ try {
   assert.equal(await desktop.locator('.release-list,.community-list').count(),0);
   const prFilter = desktop.getByRole('combobox',{name:'PR status or discipline'});
   await prFilter.selectOption('review');
-  assert.equal(await desktop.locator('.pr').count(),1);
-  assert.equal(await desktop.locator('.pr-main[href$="/2664"]').count(),1);
+  assert.equal(await desktop.locator('.pr').count(),0);
+  assert.equal(await desktop.locator('.empty').count(),1);
   await prFilter.selectOption('open');
   assert.equal(await desktop.locator('.pr').count(),21);
   assert.equal(await desktop.locator('.pr .review,.pr .draft,.pr .merged').count(),0);
   await prFilter.selectOption('draft');
-  assert.equal(await desktop.locator('.pr').count(),1);
+  assert.equal(await desktop.locator('.pr').count(),0);
+  assert.equal(await desktop.locator('.empty').count(),1);
   await prFilter.selectOption('data');
   assert.equal(await desktop.locator('.pr a[href$="/760"]').count(),1);
   assert.equal(await desktop.locator('.pr a[href$="/222"]').count(),0);
   await selectCategory('Merged');
-  assert.ok((await desktop.locator('.pr-list').innerText()).includes('#222'));
+  assert.deepEqual(await desktop.locator('.pr-main').evaluateAll(links=>links.map(a=>a.href)),merged);
   await desktop.locator('.reset').click();
   await desktop.getByRole('searchbox').fill('22125');
   assert.equal(await desktop.locator('.pr').count(),1);
@@ -303,8 +320,9 @@ try {
   await desktop.locator('#patches').scrollIntoViewIfNeeded();
   await desktop.evaluate(()=>document.querySelector('#patches').scrollIntoView({behavior:'instant'}));
   if(shots) await desktop.screenshot({path:resolve(shots,'index-zh.png'),animations:'disabled'});
-  await desktop.locator('.stage-link.review').click();
-  await desktop.waitForFunction(()=>document.querySelectorAll('.pr').length===1 && !!document.querySelector('.pr-main[href$="/2664"]'));
+  await desktop.locator('.stage-link.merged').click();
+  await desktop.waitForFunction(n=>document.querySelectorAll('.pr').length===n,merged.length);
+  assert.deepEqual(await desktop.locator('.pr-main').evaluateAll(links=>links.map(a=>a.href)),merged);
   await desktop.locator('.reset').click();
   await desktop.getByRole('searchbox').fill('#86002');
   assert.equal(await desktop.locator('.pr').count(),1);
