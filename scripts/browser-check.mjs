@@ -288,7 +288,7 @@ try {
   await desktop.waitForURL(url=>url.pathname==='/zh/projects/'&&url.searchParams.get('q')==='queue');
   await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===1);
   const expectedMerged = ['102118','102099','102036','2664','222','44'];
-  const expectedPRs = 30;
+  const expectedPRs = 32;
   for (const prefix of ['/','/zh/']) {
     await desktop.goto(base+prefix);
     const zh = prefix==='/zh/';
@@ -316,7 +316,7 @@ try {
     url: row.querySelector('.pr-main').href,
   })));
   const stages = ['merged','review','open','draft','closed'];
-  assert.deepEqual(stages.map(stage=>order.filter(x=>x.stage===stage).length),[6,0,23,0,1]);
+  assert.deepEqual(stages.map(stage=>order.filter(x=>x.stage===stage).length),[6,0,25,0,1]);
   assert.ok(order.every(({stage})=>stages.includes(stage)));
   const byProgress = (a,b) => stages.indexOf(a.stage) - stages.indexOf(b.stage) || b.stars - a.stars;
   assert.deepEqual(order,[...order].sort(byProgress));
@@ -343,7 +343,7 @@ try {
   const open = order.filter(row=>row.stage==='open');
   assert.deepEqual(open.filter(row=>row.url.includes('/morluto/rea/')).map(row=>row.url.split('/').at(-1)),['26551','27021']);
   assert.deepEqual(open.filter(row=>row.url.includes('/stablyai/orca/')).map(row=>row.url.split('/').at(-1)),
-    ['98997','93592']);
+    ['102193','102187','98997','93592']);
   const closedPR = 'https://github.com/stablyai/orca/pull/102061';
   assert.deepEqual(order.filter(row=>row.stage==='closed').map(row=>row.url),[closedPR]);
   assert.equal(order.at(-1).url,closedPR);
@@ -353,7 +353,7 @@ try {
     const row = desktop.locator('.pr').filter({has:desktop.locator('.pr-main[href="'+url+'"]')});
     assert.equal(await row.locator('a[href^="'+url.split('/pull/')[0]+'/commit/"]').count(),1);
   }
-  for (const slug of ['stablyai/orca/pull/102036', 'stablyai/orca/pull/102061', 'stablyai/orca/pull/102099', 'stablyai/orca/pull/102118', 'stablyai/orca/pull/93592', 'stablyai/orca/pull/98997', 'spotify/luigi/pull/3559', 'morluto/rea/pull/26551', 'morluto/rea/pull/27021']) {
+  for (const slug of ['stablyai/orca/pull/102036', 'stablyai/orca/pull/102061', 'stablyai/orca/pull/102099', 'stablyai/orca/pull/102118', 'stablyai/orca/pull/102187', 'stablyai/orca/pull/102193', 'stablyai/orca/pull/93592', 'stablyai/orca/pull/98997', 'spotify/luigi/pull/3559', 'morluto/rea/pull/26551', 'morluto/rea/pull/27021']) {
     assert.equal(await desktop.locator('.pr-evidence a[href="https://github.com/'+slug+'/checks"]').count(),1);
   }
   for (const stage of stages) {
@@ -463,10 +463,14 @@ try {
       [102061,102056,'finding-a-skill-across-languages','Search screenshots','搜索前后截图'],
       [102099,102094,'preserving-links-in-linear-descriptions','Saved link comparison','保存前后链接对照'],
       [102118,102116,'reading-iteration-dates-in-french','French date comparison','法语日期对照'],
+      [102187,102175,'sorting-negative-amounts-in-hebrew-exports','Signed amount comparison','负数排序对照'],
+      [102193,101525,'recovering-from-a-failed-folder-import','Folder notice comparison','目录提示对照'],
     ]) {
       assert.equal(await orcaRow(pr).locator('a[href="'+engineering+anchor+'"]').innerText(),zh?cn:en);
       assert.equal(await orcaRow(pr).locator('a[href="https://github.com/stablyai/orca/issues/'+issue+'"]').count(),1);
     }
+    assert.match(await orcaRow(102187).locator('.pr-desc').innerText(),/−5.*−25.*16.*106/);
+    assert.match(await orcaRow(102193).locator('.pr-desc').innerText(),/19.*(ten|10)/);
     assert.match(await menuRow.locator('.pr-desc').innerText(),/ConPTY.*PowerShell 7/);
     assert.match(await menuRow.locator('a[href$="#orca--windows-terminal-menu"]').innerText(),
       prefix==='/zh/' ? /启动结果/ : /launch results/);

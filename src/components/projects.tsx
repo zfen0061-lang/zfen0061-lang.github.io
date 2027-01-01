@@ -62,6 +62,8 @@ const orcaNotes: Record<number, { anchor: string; label: Words }> = {
   102061: { anchor: 'finding-a-skill-across-languages', label: ['Search screenshots', '搜索前后截图'] },
   102099: { anchor: 'preserving-links-in-linear-descriptions', label: ['Saved link comparison', '保存前后链接对照'] },
   102118: { anchor: 'reading-iteration-dates-in-french', label: ['French date comparison', '法语日期对照'] },
+  102187: { anchor: 'sorting-negative-amounts-in-hebrew-exports', label: ['Signed amount comparison', '负数排序对照'] },
+  102193: { anchor: 'recovering-from-a-failed-folder-import', label: ['Folder notice comparison', '目录提示对照'] },
 };
 
 function OrcaNote({number, lang}: {number: number; lang: Lang}) {
