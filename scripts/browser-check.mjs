@@ -419,6 +419,9 @@ try {
   for (const prefix of ['/','/zh/']) {
     await desktop.goto(base+prefix+'open-source/');
     await checkReleaseLinks();
+    assert.match(await menuRow.locator('.pr-desc').innerText(),/ConPTY.*PowerShell 7/);
+    assert.match(await menuRow.locator('a[href$="#orca--windows-terminal-menu"]').innerText(),
+      prefix==='/zh/' ? /启动结果/ : /launch results/);
     const reportLinks = desktop.locator('#notification-report a');
     assert.deepEqual(await reportLinks.evaluateAll(links=>links.map(a=>a.href)),[notificationReport,proposedFix]);
     assert.match(await reportLinks.last().innerText(),/Fourfire-lee/);
