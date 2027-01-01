@@ -61,10 +61,11 @@ export function OpenSource({lang}: Localized) {
         <p className="eyebrow">{zh?'问题复现 · 已提交 Issue':'Bug report · Filed upstream'}</p>
         <h2>{zh?'只多一条记录，为什么通知就送不到了？':'How can one more record silence a notification?'}</h2>
         <p>{zh?'我在 QwenPaw 提交了一组离线对照。排在有效通知之前的失效记录从 499 条增至 500 条后，连续三轮都没有发出这条通知。调度器只查看最新的 500 条记录，较早的有效任务始终进不了候选列表。':'My report compares two offline runs of the QwenPaw notification scheduler. When the number of newer records for missing chats rose from 499 to 500, the valid task fell outside the lookup window. It still had no delivery after three passes.'}</p>
-        <p className="report-scope">{zh?'记录由 AI 编程助手使用合成数据复现，尚未独立复核。本条按问题报告列出。':'An AI coding assistant ran the synthetic reproduction. Independent verification is pending.'}</p>
+        <p className="report-scope">{zh?'我用 AI 编程助手和合成数据复现了问题。Fourfire-lee 提交了修复提案，并为 500 条失效记录的场景加入回归测试。':'I used an AI coding assistant to reproduce the issue with synthetic data. Fourfire-lee proposed a fix and added a regression test with 500 records for missing chats.'}</p>
         <div className="links">
-          <a href="https://github.com/agentscope-ai/QwenPaw/issues/9554">QwenPaw #9554<ArrowUpRight/></a>
-          <span className="mono">★ 38,849 {zh?'上游星标':'upstream stars'} · <time dateTime={observedOn}>{observedOn}</time></span>
+          <a href="https://github.com/agentscope-ai/QwenPaw/issues/9554">{zh?'我的报告 #9554':'My report #9554'}<ArrowUpRight/></a>
+          <a href="https://github.com/agentscope-ai/QwenPaw/pull/9560">{zh?'Fourfire-lee 的提案 #9560':'PR #9560 by Fourfire-lee'}<ArrowUpRight/></a>
+          <span className="mono">★ 38,863 {zh?'上游星标':'upstream stars'} · <time dateTime={observedOn}>{observedOn}</time></span>
         </div>
       </div>
       <table>

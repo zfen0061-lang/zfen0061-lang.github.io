@@ -289,7 +289,8 @@ try {
     assert.deepEqual(await desktop.locator('#contributions .pr-main').evaluateAll(rows=>rows.map(row=>row.href.split('/').at(-1))),['2664','222','44','26551','93592']);
   }
   await desktop.goto(base+'/open-source/');
-  assert.equal(await desktop.locator('.report-callout a').getAttribute('href'),'https://github.com/agentscope-ai/QwenPaw/issues/9554');
+  const notificationReport = 'https://github.com/agentscope-ai/QwenPaw/issues/9554';
+  const proposedFix = 'https://github.com/agentscope-ai/QwenPaw/pull/9560';
   assert.deepEqual(await desktop.locator('.report-callout tbody td').allTextContents(),['1','0','0']);
   const submissions = await desktop.locator('.pr').count();
   assert.ok(submissions>=26);
@@ -412,6 +413,12 @@ try {
   for (const prefix of ['/','/zh/']) {
     await desktop.goto(base+prefix+'open-source/');
     await checkReleaseLinks();
+    const reportLinks = desktop.locator('#notification-report a');
+    assert.deepEqual(await reportLinks.evaluateAll(links=>links.map(a=>a.href)),[notificationReport,proposedFix]);
+    assert.match(await reportLinks.last().innerText(),/Fourfire-lee/);
+    assert.equal(await desktop.locator('.pr-main[href="'+proposedFix+'"]').count(),0);
+    assert.equal(await desktop.locator('.community-list a[href="'+notificationReport+'"]').count(),1);
+    if (shots) await desktop.locator('#notification-report').screenshot({path:resolve(shots,prefix==='/zh/'?'report-zh.png':'report-en.png'),animations:'disabled'});
     const releaseCredit = desktop.locator('.merge-feature a[href="'+m3eRelease+'"]');
     assert.match(await releaseCredit.innerText(),prefix==='/zh/' ? /首次贡献者/ : /first-time contributor/i);
     const proof = desktop.locator('.pr-evidence a[href="'+prefix+'engineering/#rea"]');

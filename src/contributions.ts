@@ -31,32 +31,32 @@ export type Contribution = {
 } & ({ state: 'merged'; evidence: MergeEvidence } | { state: PendingStage });
 
 // GitHub stargazerCount on the upstream repositories, not stars on my forks.
-export const observedOn = '2026-12-31';
+export const observedOn = '2027-01-01';
 export const stages = Object.keys(states) as Contribution['state'][];
 const upstreamStars = {
   'AlaSQL/alasql': 7304,
   'Choices-js/Choices': 6817,
-  'antvis/G2': 12699,
-  'apache/echarts': 68182,
+  'antvis/G2': 12698,
+  'apache/echarts': 68184,
   'chartist-js/chartist': 13473,
-  'codex-team/editor.js': 32030,
+  'codex-team/editor.js': 32029,
   'dermotduffy/advanced-camera-card': 1253,
   'django-json-api/django-rest-framework-json-api': 1254,
   'frictionlessdata/frictionless-py': 870,
   'hhatto/autopep8': 4652,
   'jieter/django-tables2': 2004,
   'made-in-common/taze': 4317,
-  'matraic/m3e': 382,
-  'mdx-js/mdx': 19918,
-  'morluto/rea': 518274,
+  'matraic/m3e': 388,
+  'mdx-js/mdx': 19919,
+  'morluto/rea': 519059,
   'openng-org/optimus-ui': 880,
-  'prompt-toolkit/python-prompt-toolkit': 10647,
+  'prompt-toolkit/python-prompt-toolkit': 10648,
   'pyparsing/pyparsing': 2499,
   'sat-06/PaperMindAI': 3,
   'spartan-ng/spartan': 3039,
   'sphinx-doc/sphinx': 8136,
-  'spotify/luigi': 18812,
-  'stablyai/orca': 228163,
+  'spotify/luigi': 18814,
+  'stablyai/orca': 229428,
   'wanasit/chrono': 5311,
 };
 
@@ -174,7 +174,7 @@ export interface CommunityNote {
 export const community: CommunityNote[] = [
   {
     subject: 'QwenPaw #9554', kind: ['Bug report', '问题报告'],
-    detail: ['Reproduced a notification that went missing once 500 newer records filled the scheduler’s lookup window.', '对比 499 和 500 条失效记录，复现有效通知连续三轮无法送达。'],
+    detail: ['Reported a missed notification at the 500-record cutoff. Fourfire-lee added a regression test in PR #9560.', '我报告了第 500 条失效记录导致通知漏发的问题。Fourfire-lee 在修复提案 #9560 中加入了回归测试。'],
     url: 'https://github.com/agentscope-ai/QwenPaw/issues/9554',
   },
   {
