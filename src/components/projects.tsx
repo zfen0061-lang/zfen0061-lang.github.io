@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, ArrowUpRight, GitMerge, GitPullRequest, GitPullRequestDraft, LockKeyhole, FolderGit2, Star } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, LockKeyhole, FolderGit2, Star } from 'lucide-react';
 import { fields, type Project } from '../projects';
 import { observedOn, pull, states, type Contribution } from '../contributions';
-import { local, say, type Lang } from '../site';
+import { github, local, say, type Lang, type Words } from '../site';
 
 export function Intro({label, title, children}: {label: string; title: string; children: ReactNode}) {
   return <div className="page-intro">
@@ -56,6 +56,21 @@ export function ProjectCard({project: p, lang, featured = false}: {project: Proj
   </article>;
 }
 
+const orcaNotes: Record<number, { anchor: string; label: Words }> = {
+  98997: { anchor: 'windows-terminal-menu', label: ['Screenshots and launch results', '截图和启动结果'] },
+  102036: { anchor: 'sorting-a-danish-price-list', label: ['Sorting screenshots', '排序前后截图'] },
+  102061: { anchor: 'finding-a-skill-across-languages', label: ['Search screenshots', '搜索前后截图'] },
+  102099: { anchor: 'preserving-links-in-linear-descriptions', label: ['Saved link comparison', '保存前后链接对照'] },
+  102118: { anchor: 'reading-iteration-dates-in-french', label: ['French date comparison', '法语日期对照'] },
+};
+
+function OrcaNote({number, lang}: {number: number; lang: Lang}) {
+  const note = orcaNotes[number];
+  return note ? <a href={github+'/zfen0061-lang/blob/main/ENGINEERING.md#orca--'+note.anchor}>
+    {say(lang, note.label)}<ArrowUpRight aria-hidden="true"/>
+  </a> : null;
+}
+
 export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
   const zh = lang === 'zh';
   return <>
@@ -66,7 +81,8 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
         </span>
         <span className="pr-desc">{say(lang,p.change)}</span>
         <span className={'pr-status ' + p.state}>
-          {p.state === 'merged' ? <GitMerge aria-hidden="true"/> : p.state === 'draft'
+          {p.state === 'merged' ? <GitMerge aria-hidden="true"/>
+            : p.state === 'closed' ? <GitPullRequestClosed aria-hidden="true"/> : p.state === 'draft'
             ? <GitPullRequestDraft aria-hidden="true"/> : <GitPullRequest aria-hidden="true"/>}
           {say(lang, states[p.state])}
         </span>
@@ -86,13 +102,14 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
             ? <a href={p.evidence.approval}>{zh?'批准记录':'Approval'}<ArrowUpRight aria-hidden="true"/></a>
             : 'automatedReview' in p.evidence
               ? <a href={p.evidence.automatedReview}>{zh?'自动评审讨论':'Automated review'}<ArrowUpRight aria-hidden="true"/></a>
-              : <a href={p.evidence.feedback}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}
+              : 'mergeEvent' in p.evidence
+                ? <a href={p.evidence.mergeEvent}>{zh?'合并记录':'Merge event'}<ArrowUpRight aria-hidden="true"/></a>
+                : <a href={p.evidence.feedback}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}
         </> : <a href={pull(p)+'/files'}>{zh?'代码改动':'Changes'}<ArrowUpRight aria-hidden="true"/></a>}
         {p.repo === 'morluto/rea' && p.number === 26551 && <Link prefetch={false} href={local(lang,'/engineering/')+'#rea'}>{zh?'修复前后截图':'Before and after'}<ArrowRight aria-hidden="true"/></Link>}
-        {p.repo === 'stablyai/orca' && p.number === 102036 && <a href="https://github.com/zfen0061-lang/zfen0061-lang/blob/main/ENGINEERING.md#orca--sorting-a-danish-price-list">{zh?'排序前后截图':'Sorting screenshots'}<ArrowUpRight aria-hidden="true"/></a>}
-        {p.repo === 'stablyai/orca' && p.number === 102061 && <a href="https://github.com/zfen0061-lang/zfen0061-lang/blob/main/ENGINEERING.md#orca--finding-a-skill-across-languages">{zh?'搜索前后截图':'Search screenshots'}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.state === 'closed' && <a href={p.evidence.decision}>{zh?'维护者说明':'Maintainer decision'}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.repo === 'stablyai/orca' && <OrcaNote number={p.number} lang={lang}/>}
         {p.repo === 'stablyai/orca' && p.number === 93592 && <Link prefetch={false} href={local(lang,'/engineering/')+'#orca'}>{zh?'复用时间对照':'Compare reuse windows'}<ArrowRight aria-hidden="true"/></Link>}
-        {p.repo === 'stablyai/orca' && p.number === 98997 && <a href="https://github.com/zfen0061-lang/zfen0061-lang/blob/main/ENGINEERING.md#orca--windows-terminal-menu">{zh?'截图和启动结果':'Screenshots and launch results'}<ArrowUpRight aria-hidden="true"/></a>}
         {['stablyai/orca', 'spotify/luigi', 'morluto/rea'].includes(p.repo) && <a href={pull(p)+'/checks'}>{zh?'自动检查':'Checks'}<ArrowUpRight aria-hidden="true"/></a>}
         {p.repo === 'openng-org/optimus-ui' && <a href={pull(p)+'#issuecomment-8198686397'}>{zh?'初次评审':'First review'}<ArrowUpRight aria-hidden="true"/></a>}
         {p.repo === 'sat-06/PaperMindAI' && <a href="https://github.com/sat-06/PaperMindAI/issues/21#issuecomment-8196835778">{zh?'维护者建议':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}

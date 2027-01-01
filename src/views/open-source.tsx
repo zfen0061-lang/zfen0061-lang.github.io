@@ -76,7 +76,7 @@ export function OpenSource({lang}: Localized) {
     </section>
     <div className="section-head" id="patches"><h2>{zh?'贡献索引':'All contributions'}</h2>
       <a className="text-link" href={submissions}>{zh?'最新 PR':'Latest on GitHub'}<ArrowUpRight/></a></div>
-    <p className="explain">{zh?'各组按上游星数降序排列。已合并的 PR 以主分支提交为准。仍开放且标有 in-review 的 PR 单列为评审中。部分实现和回归测试使用了 OpenAI Codex 辅助。':'Each stage is sorted by upstream stars. Merged entries link to the main branch. “In review” covers open PRs labeled in-review. OpenAI Codex assisted with implementation and testing on several of these patches.'}</p>
+    <p className="explain">{zh?'已合并的 PR 排在最前，并附主分支提交。标有 in-review 的开放 PR 单列为评审中。已关闭且未合并的提案排在末尾，附维护者的说明。各组按上游星数降序排列。部分实现和回归测试使用了 OpenAI Codex 辅助。':'Merged PRs come first and link to the main branch. “In review” covers open PRs labeled in-review. Proposals closed without a merge appear last with the maintainer’s decision. Each group is sorted by upstream stars. OpenAI Codex assisted with implementation and testing on several of these patches.'}</p>
     <ContributionBrowser lang={lang}/>
     <div className="under-grid"><a className="text-link" href="https://github.com/sat-06/PaperMindAI/pull/44#pullrequestreview-6570940210">{zh?'PaperMindAI 批准记录':'PaperMindAI approval'}<ArrowUpRight/></a>
       <Link prefetch={false} href={local(lang,'/engineering/')} className="text-link">{zh?'交互式技术笔记':'Interactive notes'}<ArrowRight/></Link>

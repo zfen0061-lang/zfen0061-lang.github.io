@@ -287,19 +287,25 @@ try {
   await desktop.locator('.language').click();
   await desktop.waitForURL(url=>url.pathname==='/zh/projects/'&&url.searchParams.get('q')==='queue');
   await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===1);
+  const expectedMerged = ['102118','102099','102036','2664','222','44'];
+  const expectedPRs = 30;
   for (const prefix of ['/','/zh/']) {
     await desktop.goto(base+prefix);
-    assert.equal(await desktop.locator('#contributions a[href$="?category=merged#patches"]').count(),1);
+    const zh = prefix==='/zh/';
+    const total = desktop.locator('#contributions a[href$="?category=prs#patches"]');
+    const adopted = desktop.locator('#contributions a[href$="?category=merged#patches"]');
+    assert.equal(await total.innerText(), expectedPRs + (zh ? ' 个外部 PR' : ' upstream PRs'));
+    assert.equal(await adopted.innerText(), expectedMerged.length + (zh ? ' 个已合并 PR' : ' merged PRs'));
     await checkReleaseLinks();
     assert.match(await desktop.locator('.demo-strip a[href$="/m3e/pull/222"]').innerText(),/v2\.18\.0/i);
-    assert.deepEqual(await desktop.locator('#contributions .pr-main').evaluateAll(rows=>rows.map(row=>row.href.split('/').at(-1))),['102036','2664','222','44','26551']);
+    assert.deepEqual(await desktop.locator('#contributions .pr-main').evaluateAll(rows=>rows.map(row=>row.href.split('/').at(-1))),['102118','2664','222','44','26551']);
   }
   await desktop.goto(base+'/open-source/');
   const notificationReport = 'https://github.com/agentscope-ai/QwenPaw/issues/9554';
   const proposedFix = 'https://github.com/agentscope-ai/QwenPaw/pull/9560';
   assert.deepEqual(await desktop.locator('.report-callout tbody td').allTextContents(),['1','0','0']);
   const submissions = await desktop.locator('.pr').count();
-  assert.ok(submissions>=28);
+  assert.equal(submissions,expectedPRs);
   assert.equal(await desktop.locator('.star-count').count(),submissions);
   assert.ok((await desktop.locator('.star-count').allTextContents()).every(t=>/^[\d,]+ stars$/.test(t)));
   const upstreamLinks = await desktop.locator('.pr-main').evaluateAll(nodes => nodes.map(a=>a.href));
@@ -309,12 +315,14 @@ try {
     stars: Number(row.querySelector('.star-count').textContent.replace(/[^0-9]/g,'')),
     url: row.querySelector('.pr-main').href,
   })));
-  const stages = ['merged','review','open','draft'];
+  const stages = ['merged','review','open','draft','closed'];
+  assert.deepEqual(stages.map(stage=>order.filter(x=>x.stage===stage).length),[6,0,23,0,1]);
+  assert.ok(order.every(({stage})=>stages.includes(stage)));
   const byProgress = (a,b) => stages.indexOf(a.stage) - stages.indexOf(b.stage) || b.stars - a.stars;
   assert.deepEqual(order,[...order].sort(byProgress));
   assert.deepEqual(await desktop.locator('.pr-summary strong').allTextContents(),stages.map(stage=>String(order.filter(x=>x.stage===stage).length)));
   const linkedIssues = await desktop.locator('.pr-evidence a[href*="/issues/"]:not([href*="#"])').evaluateAll(links=>links.map(a=>a.href));
-  assert.ok(linkedIssues.length>=27);
+  assert.equal(linkedIssues.length,submissions-1);
   assert.equal(new Set(linkedIssues).size,linkedIssues.length);
   for (const [id,section] of [['26551','rea'],['93592','orca']]) {
     const links=desktop.locator('.pr-evidence a[href$="/engineering/#'+section+'"]');
@@ -330,18 +338,22 @@ try {
   assert.equal(await menuRow.locator('a[href$="/issues/75777"]').count(),1);
   assert.equal(await menuRow.locator('a[href$="#orca--windows-terminal-menu"]').count(),1);
   const merged = order.filter(row=>row.stage==='merged').map(row=>row.url);
-  assert.deepEqual(merged.map(url=>url.split('/').at(-1)),['102036','2664','222','44']);
+  assert.deepEqual(merged.map(url=>url.split('/').at(-1)),expectedMerged);
   assert.deepEqual(await desktop.locator('.merged-index a').evaluateAll(links=>links.map(a=>a.href)),merged);
   const open = order.filter(row=>row.stage==='open');
   assert.deepEqual(open.filter(row=>row.url.includes('/morluto/rea/')).map(row=>row.url.split('/').at(-1)),['26551','27021']);
-  assert.ok(open.find(row=>row.url.includes('/stablyai/orca/'))?.url.endsWith('/102061'));
+  assert.deepEqual(open.filter(row=>row.url.includes('/stablyai/orca/')).map(row=>row.url.split('/').at(-1)),
+    ['98997','93592']);
+  const closedPR = 'https://github.com/stablyai/orca/pull/102061';
+  assert.deepEqual(order.filter(row=>row.stage==='closed').map(row=>row.url),[closedPR]);
+  assert.equal(order.at(-1).url,closedPR);
   assert.equal(await desktop.locator('.pr-evidence a[href*="/commit/"]').count(),merged.length);
   assert.equal(await desktop.locator('.pr-evidence a[href*="#pullrequestreview-"]').count(),2);
   for (const url of merged) {
     const row = desktop.locator('.pr').filter({has:desktop.locator('.pr-main[href="'+url+'"]')});
     assert.equal(await row.locator('a[href^="'+url.split('/pull/')[0]+'/commit/"]').count(),1);
   }
-  for (const slug of ['stablyai/orca/pull/102036', 'stablyai/orca/pull/102061', 'stablyai/orca/pull/93592', 'stablyai/orca/pull/98997', 'spotify/luigi/pull/3559', 'morluto/rea/pull/26551', 'morluto/rea/pull/27021']) {
+  for (const slug of ['stablyai/orca/pull/102036', 'stablyai/orca/pull/102061', 'stablyai/orca/pull/102099', 'stablyai/orca/pull/102118', 'stablyai/orca/pull/93592', 'stablyai/orca/pull/98997', 'spotify/luigi/pull/3559', 'morluto/rea/pull/26551', 'morluto/rea/pull/27021']) {
     assert.equal(await desktop.locator('.pr-evidence a[href="https://github.com/'+slug+'/checks"]').count(),1);
   }
   for (const stage of stages) {
@@ -381,7 +393,7 @@ try {
   await selectCategory('Pull requests');
   assert.equal(await desktop.locator('.release-list,.community-list').count(),0);
   const prFilter = desktop.getByRole('combobox',{name:'PR status or discipline'});
-  for (const stage of ['review','open','draft']) {
+  for (const stage of stages) {
     await prFilter.selectOption(stage);
     const expected=order.filter(row=>row.stage===stage).map(row=>row.url);
     assert.deepEqual(await desktop.locator('.pr-main').evaluateAll(links=>links.map(a=>a.href)),expected);
@@ -406,11 +418,16 @@ try {
   await desktop.locator('.stage-link.merged').click();
   await desktop.waitForFunction(n=>document.querySelectorAll('.pr').length===n,merged.length);
   assert.deepEqual(await desktop.locator('.pr-main').evaluateAll(links=>links.map(a=>a.href)),merged);
+  await desktop.locator('.stage-link.closed').click();
+  await desktop.waitForFunction(()=>document.querySelectorAll('.pr').length===1 && document.querySelector('.pr-status.closed'));
+  assert.equal(await desktop.locator('.pr-main').getAttribute('href'),closedPR);
+  assert.equal(await desktop.getByRole('combobox',{name:'按 PR 状态或领域筛选'}).inputValue(),'closed');
+  assert.equal(await desktop.locator('.results [role=status]').innerText(),'共 1 项');
   await desktop.locator('.reset').click();
   await desktop.getByRole('searchbox').fill('#86002');
   assert.equal(await desktop.locator('.pr').count(),1);
   assert.equal(await desktop.locator('.pr-main[href$="/93592"]').count(),1);
-  for (const [issue,number] of [[102066,98997],[102030,102036],[102056,102061]]) {
+  for (const [issue,number] of [[102066,98997],[102030,102036],[102056,102061],[102094,102099],[102116,102118]]) {
     await desktop.getByRole('searchbox').fill('#'+issue);
     assert.deepEqual(await desktop.locator('.pr-main').evaluateAll(links=>links.map(a=>a.href)),['https://github.com/stablyai/orca/pull/'+number]);
   }
@@ -428,7 +445,28 @@ try {
     assert.equal(await csv.locator('a[href="https://github.com/stablyai/orca/commit/6e949022a476edb212372deed2ff0514e56023b8"]').count(),1);
     assert.equal(await csv.locator('a[href$="#orca--sorting-a-danish-price-list"]').count(),1);
     assert.equal(await csv.locator('a[href$="#discussion_r5118047829"]').innerText(),prefix==='/zh/'?'自动评审讨论':'Automated review');
-    assert.equal(await desktop.locator('.pr a[href$="#orca--finding-a-skill-across-languages"]').count(),1);
+    const zh=prefix==='/zh/';
+    const engineering='https://github.com/zfen0061-lang/zfen0061-lang/blob/main/ENGINEERING.md#orca--';
+    const orcaRow = n => desktop.locator('.pr:has(.pr-main[href$="/stablyai/orca/pull/'+n+'"])');
+    const closed = orcaRow(102061);
+    assert.equal(await closed.locator('.pr-status.closed').innerText(),zh?'已关闭':'Closed');
+    assert.equal(await closed.locator('a[href="'+closedPR+'#issuecomment-8288226909"]').innerText(),zh?'维护者说明':'Maintainer decision');
+    assert.equal(await closed.locator('a[href*="/commit/"]').count(),0);
+    assert.match(await closed.locator('.pr-desc').innerText(),zh?/合成.*维护者.*成本/:/synthetic.*maintainer.*upkeep/);
+    assert.match(await orcaRow(102099).locator('.pr-desc').innerText(),/app\/users\/\[id\]\/page\.tsx/);
+    assert.equal(await orcaRow(102099).locator('a[href="https://github.com/stablyai/orca/commit/54bd00bac2d67437a6c9a8128f5be2fad8acf60e"]').count(),1);
+    assert.equal(await orcaRow(102099).locator('a[href$="#discussion_r5118284190"]').innerText(),zh?'维护者反馈':'Maintainer feedback');
+    assert.equal(await orcaRow(102118).locator('a[href="https://github.com/stablyai/orca/commit/9adda14a2f9001db3cae7b38c34c66afe0a0be72"]').count(),1);
+    assert.equal(await orcaRow(102118).locator('a[href="https://github.com/stablyai/orca/pull/102118#event-41484153411"]').innerText(),zh?'合并记录':'Merge event');
+    assert.match(await orcaRow(102118).locator('.pr-desc').innerText(),/4\/3 – 4\/9.*03\/04 – 09\/04/);
+    for (const [pr,issue,anchor,en,cn] of [
+      [102061,102056,'finding-a-skill-across-languages','Search screenshots','搜索前后截图'],
+      [102099,102094,'preserving-links-in-linear-descriptions','Saved link comparison','保存前后链接对照'],
+      [102118,102116,'reading-iteration-dates-in-french','French date comparison','法语日期对照'],
+    ]) {
+      assert.equal(await orcaRow(pr).locator('a[href="'+engineering+anchor+'"]').innerText(),zh?cn:en);
+      assert.equal(await orcaRow(pr).locator('a[href="https://github.com/stablyai/orca/issues/'+issue+'"]').count(),1);
+    }
     assert.match(await menuRow.locator('.pr-desc').innerText(),/ConPTY.*PowerShell 7/);
     assert.match(await menuRow.locator('a[href$="#orca--windows-terminal-menu"]').innerText(),
       prefix==='/zh/' ? /启动结果/ : /launch results/);

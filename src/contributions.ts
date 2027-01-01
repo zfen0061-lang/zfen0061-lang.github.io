@@ -11,15 +11,17 @@ export const states = {
   review: ['In review', '评审中'],
   open: ['Open PR', '开放中'],
   draft: ['Draft', '草稿'],
+  closed: ['Closed', '已关闭'],
 } satisfies Record<string, Words>;
 
 type MergeEvidence = {
   commit: string;
   release?: { tag: string; url: string };
   port?: { author: string; branch: string; url: string };
-} & ({ approval: string } | { feedback: string } | { automatedReview: string });
+} & ({ approval: string } | { feedback: string } | { automatedReview: string } | { mergeEvent: string });
 type Stage = keyof typeof states;
-type PendingStage = Exclude<Stage, 'merged'>;
+type PendingStage = Exclude<Stage, 'merged' | 'closed'>;
+type ClosedEvidence = { decision: string };
 
 export type Contribution = {
   project: string;
@@ -30,7 +32,11 @@ export type Contribution = {
   stars: number;
   issue: number | null;
   relatedIssue?: number;
-} & ({ state: 'merged'; evidence: MergeEvidence } | { state: PendingStage });
+} & (
+  | { state: 'merged'; evidence: MergeEvidence }
+  | { state: 'closed'; evidence: ClosedEvidence }
+  | { state: PendingStage }
+);
 
 // GitHub stargazerCount on the upstream repositories, not stars on my forks.
 export const observedOn = '2027-01-01';
@@ -38,10 +44,10 @@ export const stages = Object.keys(states) as Contribution['state'][];
 const upstreamStars = {
   'AlaSQL/alasql': 7304,
   'Choices-js/Choices': 6817,
-  'antvis/G2': 12698,
+  'antvis/G2': 12699,
   'apache/echarts': 68184,
   'chartist-js/chartist': 13473,
-  'codex-team/editor.js': 32029,
+  'codex-team/editor.js': 32028,
   'dermotduffy/advanced-camera-card': 1253,
   'django-json-api/django-rest-framework-json-api': 1254,
   'frictionlessdata/frictionless-py': 871,
@@ -50,23 +56,24 @@ const upstreamStars = {
   'made-in-common/taze': 4317,
   'matraic/m3e': 388,
   'mdx-js/mdx': 19919,
-  'morluto/rea': 519195,
+  'morluto/rea': 519230,
   'openng-org/optimus-ui': 880,
   'prompt-toolkit/python-prompt-toolkit': 10648,
   'pyparsing/pyparsing': 2499,
   'sat-06/PaperMindAI': 3,
   'spartan-ng/spartan': 3039,
-  'sphinx-doc/sphinx': 8136,
-  'spotify/luigi': 18814,
-  'stablyai/orca': 229591,
+  'sphinx-doc/sphinx': 8137,
+  'spotify/luigi': 18815,
+  'stablyai/orca': 229635,
   'wanasit/chrono': 5311,
 };
 
-function patch(project: string, repo: keyof typeof upstreamStars, number: number, issue: number | null, category: Contribution['category'], en: string, zh: string, status: PendingStage | MergeEvidence = 'open', relatedIssue?: number): Contribution {
+function patch(project: string, repo: keyof typeof upstreamStars, number: number, issue: number | null, category: Contribution['category'], en: string, zh: string, status: PendingStage | MergeEvidence | ClosedEvidence = 'open', relatedIssue?: number): Contribution {
   const change: Words = [en, zh];
   const info = { project, repo, number, issue, relatedIssue, category, change, stars: upstreamStars[repo] };
-  return typeof status === 'string'
-    ? { ...info, state: status }
+  if (typeof status === 'string') return { ...info, state: status };
+  return 'decision' in status
+    ? { ...info, state: 'closed', evidence: status }
     : { ...info, state: 'merged', evidence: status };
 }
 export const pull = (p: Contribution) => 'https://github.com/' + p.repo + '/pull/' + p.number;
@@ -86,21 +93,35 @@ export const contributions: Contribution[] = [
   patch('REA', 'morluto/rea', 27021, null, 'ui',
     'Made Escape clear a contributor search while preserving focus and text during composition. In WebKit the test page went from zero matches back to all 644 contributors.',
     '按 Esc 清空贡献者搜索并保留焦点，输入法组字时保留已输入内容。WebKit 测试页从 0 条匹配恢复显示全部 644 位贡献者。'),
+  patch('Orca', 'stablyai/orca', 102118, 102116, 'ui',
+    'Localized iteration dates in GitHub Projects tables and roadmaps. For a synthetic April 3–9 iteration, the French headers changed from 4/3 – 4/9 to 03/04 – 09/04. English stayed the same.',
+    '让 GitHub Projects 的表格和路线图按界面语言显示迭代日期。用 4 月 3 日至 9 日的合成样例验证，法语表头从 4/3 – 4/9 改为 03/04 – 09/04，英语显示保持不变。', {
+      commit: 'https://github.com/stablyai/orca/commit/9adda14a2f9001db3cae7b38c34c66afe0a0be72',
+      mergeEvent: 'https://github.com/stablyai/orca/pull/102118#event-41484153411',
+    }),
+  patch('Orca', 'stablyai/orca', 102099, 102094, 'tools',
+    'Fixed a Markdown bug that could rewrite [id] inside app/users/[id]/page.tsx. In Chromium, I edited, saved and reopened a synthetic Linear description. The path stayed intact and the separate [id] reference still resolved.',
+    '修复编辑 Linear 问题描述时把 app/users/[id]/page.tsx 里的 [id] 误当成引用的问题。我在 Chromium 中编辑、保存并重新打开合成样例，确认文件路径保留原样，正文中的 [id] 引用也指向正确地址。', {
+      commit: 'https://github.com/stablyai/orca/commit/54bd00bac2d67437a6c9a8128f5be2fad8acf60e',
+      feedback: 'https://github.com/stablyai/orca/pull/102099#discussion_r5118284190',
+    }),
   patch('Orca', 'stablyai/orca', 102036, 102030, 'data',
     'Fixed CSV sorting for Danish prices. The viewer now places 75,00 kr. before 1.250,50 kr. The new regression test failed before the patch, then all 13 tests passed.',
     '修复 CSV 查看器把丹麦克朗金额当文本排序的问题。现在 75,00 kr. 排在 1.250,50 kr. 前面。新增回归用例在原版失败，修复后 13 项测试全部通过。', {
       commit: 'https://github.com/stablyai/orca/commit/6e949022a476edb212372deed2ff0514e56023b8',
       automatedReview: 'https://github.com/stablyai/orca/pull/102036#discussion_r5118047829',
     }),
-  patch('Orca', 'stablyai/orca', 102061, 102056, 'ui',
-    'Made istanbul find skills described with “İstanbul”. Five previously missed searches now work. A review follow-up made one query find all three equivalent spellings with multiple accents.',
-    '让 istanbul 搜到含「İstanbul」的技能。修复 5 种漏搜情形后，根据评审意见补测带多重音标的输入，3 种等价写法都能命中。'),
-  patch('Orca', 'stablyai/orca', 93592, 86002, 'tools',
-    'Let busy hosts cap concurrent Git jobs across workspaces and reuse successful directory listings. Keep the existing defaults.',
-    '允许同一主机上的多个工作区共用 Git 并发上限，复用成功获取的目录列表，保留原有默认行为。'),
   patch('Orca', 'stablyai/orca', 98997, 102066, 'tools',
     'Aligned the Windows + menu with Ctrl+T. In an isolated ConPTY test, the menu and search both launched the saved PowerShell 7.',
     '让 Windows「+」菜单与 Ctrl+T 使用同一终端。隔离的 ConPTY 测试确认，菜单和搜索都能启动已保存的 PowerShell 7。', 'open', 75777),
+  patch('Orca', 'stablyai/orca', 93592, 86002, 'tools',
+    'Let busy hosts cap concurrent Git jobs across workspaces and reuse successful directory listings. Keep the existing defaults.',
+    '允许同一主机上的多个工作区共用 Git 并发上限，复用成功获取的目录列表，保留原有默认行为。'),
+  patch('Orca', 'stablyai/orca', 102061, 102056, 'ui',
+    'I used synthetic skill descriptions to show how “istanbul” could find “İstanbul”. The maintainer kept simple lowercase matching because these names rarely appear and extra matching rules would need upkeep across lists.',
+    '我用合成的技能数据验证了如何让 istanbul 搜到「İstanbul」。维护者认为这类名称在实际列表中很少出现，在各个列表同步维护额外规则成本较高，因此保留原有的小写匹配。', {
+      decision: 'https://github.com/stablyai/orca/pull/102061#issuecomment-8288226909',
+    }),
   patch('Apache ECharts', 'apache/echarts', 22125, 12594, 'ui',
     'Refresh the data view after chart updates while preserving unsaved edits. All five regression tests passed. Awaiting review.',
     '图表更新后刷新已打开的数据视图，保留用户尚未保存的输入。5 项回归测试通过，等待评审。'),
