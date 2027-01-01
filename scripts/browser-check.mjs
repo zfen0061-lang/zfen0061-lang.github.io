@@ -287,7 +287,7 @@ try {
   await desktop.locator('.language').click();
   await desktop.waitForURL(url=>url.pathname==='/zh/projects/'&&url.searchParams.get('q')==='queue');
   await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===1);
-  const expectedMerged = ['102118','102099','102036','2664','222','44'];
+  const expectedMerged = ['102187','102118','102099','102036','2664','222','44'];
   const expectedPRs = 32;
   for (const prefix of ['/','/zh/']) {
     await desktop.goto(base+prefix);
@@ -298,7 +298,7 @@ try {
     assert.equal(await adopted.innerText(), expectedMerged.length + (zh ? ' 个已合并 PR' : ' merged PRs'));
     await checkReleaseLinks();
     assert.match(await desktop.locator('.demo-strip a[href$="/m3e/pull/222"]').innerText(),/v2\.18\.0/i);
-    assert.deepEqual(await desktop.locator('#contributions .pr-main').evaluateAll(rows=>rows.map(row=>row.href.split('/').at(-1))),['102118','2664','222','44','26551']);
+    assert.deepEqual(await desktop.locator('#contributions .pr-main').evaluateAll(rows=>rows.map(row=>row.href.split('/').at(-1))),['102187','2664','222','44','26551']);
   }
   await desktop.goto(base+'/open-source/');
   const notificationReport = 'https://github.com/agentscope-ai/QwenPaw/issues/9554';
@@ -316,7 +316,7 @@ try {
     url: row.querySelector('.pr-main').href,
   })));
   const stages = ['merged','review','open','draft','closed'];
-  assert.deepEqual(stages.map(stage=>order.filter(x=>x.stage===stage).length),[6,0,25,0,1]);
+  assert.deepEqual(stages.map(stage=>order.filter(x=>x.stage===stage).length),[7,0,24,0,1]);
   assert.ok(order.every(({stage})=>stages.includes(stage)));
   const byProgress = (a,b) => stages.indexOf(a.stage) - stages.indexOf(b.stage) || b.stars - a.stars;
   assert.deepEqual(order,[...order].sort(byProgress));
@@ -343,7 +343,7 @@ try {
   const open = order.filter(row=>row.stage==='open');
   assert.deepEqual(open.filter(row=>row.url.includes('/morluto/rea/')).map(row=>row.url.split('/').at(-1)),['26551','27021']);
   assert.deepEqual(open.filter(row=>row.url.includes('/stablyai/orca/')).map(row=>row.url.split('/').at(-1)),
-    ['102193','102187','98997','93592']);
+    ['102193','98997','93592']);
   const closedPR = 'https://github.com/stablyai/orca/pull/102061';
   assert.deepEqual(order.filter(row=>row.stage==='closed').map(row=>row.url),[closedPR]);
   assert.equal(order.at(-1).url,closedPR);
@@ -469,8 +469,10 @@ try {
       assert.equal(await orcaRow(pr).locator('a[href="'+engineering+anchor+'"]').innerText(),zh?cn:en);
       assert.equal(await orcaRow(pr).locator('a[href="https://github.com/stablyai/orca/issues/'+issue+'"]').count(),1);
     }
+    assert.equal(await orcaRow(102187).locator('a[href="https://github.com/stablyai/orca/commit/be0e7834eea35c123987e58877b8daea7c50689a"]').count(),1);
+    assert.equal(await orcaRow(102187).locator('a[href="https://github.com/stablyai/orca/pull/102187#discussion_r5118545071"]').count(),1);
     assert.match(await orcaRow(102187).locator('.pr-desc').innerText(),/−5.*−25.*16.*106/);
-    assert.match(await orcaRow(102193).locator('.pr-desc').innerText(),/19.*(ten|10)/);
+    assert.match(await orcaRow(102193).locator('.pr-desc').innerText(),/21.*12/);
     assert.match(await menuRow.locator('.pr-desc').innerText(),/ConPTY.*PowerShell 7/);
     assert.match(await menuRow.locator('a[href$="#orca--windows-terminal-menu"]').innerText(),
       prefix==='/zh/' ? /启动结果/ : /launch results/);
