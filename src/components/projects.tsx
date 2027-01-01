@@ -74,6 +74,7 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
       </a>
       <div className="pr-evidence">
         {p.issue && <a href={'https://github.com/'+p.repo+'/issues/'+p.issue}>{zh?'原始问题':'Issue'} #{p.issue}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.relatedIssue && <a href={'https://github.com/'+p.repo+'/issues/'+p.relatedIssue}>{zh?'关联需求':'Related issue'} #{p.relatedIssue}<ArrowUpRight aria-hidden="true"/></a>}
         {p.state === 'merged' ? <>
           <a href={p.evidence.commit}>{zh?'主分支提交':'Commit on main'}<ArrowUpRight aria-hidden="true"/></a>
           {p.evidence.release && <a href={p.evidence.release.url}>{p.evidence.release.tag} {zh?'发行说明':'release notes'}<ArrowUpRight aria-hidden="true"/></a>}
@@ -83,9 +84,13 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
             </a>}
           {'approval' in p.evidence
             ? <a href={p.evidence.approval}>{zh?'批准记录':'Approval'}<ArrowUpRight aria-hidden="true"/></a>
-            : <a href={p.evidence.feedback}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}
+            : 'automatedReview' in p.evidence
+              ? <a href={p.evidence.automatedReview}>{zh?'自动评审讨论':'Automated review'}<ArrowUpRight aria-hidden="true"/></a>
+              : <a href={p.evidence.feedback}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}
         </> : <a href={pull(p)+'/files'}>{zh?'代码改动':'Changes'}<ArrowUpRight aria-hidden="true"/></a>}
         {p.repo === 'morluto/rea' && p.number === 26551 && <Link prefetch={false} href={local(lang,'/engineering/')+'#rea'}>{zh?'修复前后截图':'Before and after'}<ArrowRight aria-hidden="true"/></Link>}
+        {p.repo === 'stablyai/orca' && p.number === 102036 && <a href="https://github.com/zfen0061-lang/zfen0061-lang/blob/main/ENGINEERING.md#orca--sorting-a-danish-price-list">{zh?'排序前后截图':'Sorting screenshots'}<ArrowUpRight aria-hidden="true"/></a>}
+        {p.repo === 'stablyai/orca' && p.number === 102061 && <a href="https://github.com/zfen0061-lang/zfen0061-lang/blob/main/ENGINEERING.md#orca--finding-a-skill-across-languages">{zh?'搜索前后截图':'Search screenshots'}<ArrowUpRight aria-hidden="true"/></a>}
         {p.repo === 'stablyai/orca' && p.number === 93592 && <Link prefetch={false} href={local(lang,'/engineering/')+'#orca'}>{zh?'复用时间对照':'Compare reuse windows'}<ArrowRight aria-hidden="true"/></Link>}
         {p.repo === 'stablyai/orca' && p.number === 98997 && <a href="https://github.com/zfen0061-lang/zfen0061-lang/blob/main/ENGINEERING.md#orca--windows-terminal-menu">{zh?'截图和启动结果':'Screenshots and launch results'}<ArrowUpRight aria-hidden="true"/></a>}
         {['stablyai/orca', 'spotify/luigi', 'morluto/rea'].includes(p.repo) && <a href={pull(p)+'/checks'}>{zh?'自动检查':'Checks'}<ArrowUpRight aria-hidden="true"/></a>}

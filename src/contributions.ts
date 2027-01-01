@@ -17,7 +17,7 @@ type MergeEvidence = {
   commit: string;
   release?: { tag: string; url: string };
   port?: { author: string; branch: string; url: string };
-} & ({ approval: string } | { feedback: string });
+} & ({ approval: string } | { feedback: string } | { automatedReview: string });
 type Stage = keyof typeof states;
 type PendingStage = Exclude<Stage, 'merged'>;
 
@@ -29,6 +29,7 @@ export type Contribution = {
   change: Words;
   stars: number;
   issue: number | null;
+  relatedIssue?: number;
 } & ({ state: 'merged'; evidence: MergeEvidence } | { state: PendingStage });
 
 // GitHub stargazerCount on the upstream repositories, not stars on my forks.
@@ -43,13 +44,13 @@ const upstreamStars = {
   'codex-team/editor.js': 32029,
   'dermotduffy/advanced-camera-card': 1253,
   'django-json-api/django-rest-framework-json-api': 1254,
-  'frictionlessdata/frictionless-py': 870,
+  'frictionlessdata/frictionless-py': 871,
   'hhatto/autopep8': 4652,
   'jieter/django-tables2': 2004,
   'made-in-common/taze': 4317,
   'matraic/m3e': 388,
   'mdx-js/mdx': 19919,
-  'morluto/rea': 519059,
+  'morluto/rea': 519195,
   'openng-org/optimus-ui': 880,
   'prompt-toolkit/python-prompt-toolkit': 10648,
   'pyparsing/pyparsing': 2499,
@@ -57,13 +58,13 @@ const upstreamStars = {
   'spartan-ng/spartan': 3039,
   'sphinx-doc/sphinx': 8136,
   'spotify/luigi': 18814,
-  'stablyai/orca': 229428,
+  'stablyai/orca': 229591,
   'wanasit/chrono': 5311,
 };
 
-function patch(project: string, repo: keyof typeof upstreamStars, number: number, issue: number | null, category: Contribution['category'], en: string, zh: string, status: PendingStage | MergeEvidence = 'open'): Contribution {
+function patch(project: string, repo: keyof typeof upstreamStars, number: number, issue: number | null, category: Contribution['category'], en: string, zh: string, status: PendingStage | MergeEvidence = 'open', relatedIssue?: number): Contribution {
   const change: Words = [en, zh];
-  const info = { project, repo, number, issue, category, change, stars: upstreamStars[repo] };
+  const info = { project, repo, number, issue, relatedIssue, category, change, stars: upstreamStars[repo] };
   return typeof status === 'string'
     ? { ...info, state: status }
     : { ...info, state: 'merged', evidence: status };
@@ -85,12 +86,21 @@ export const contributions: Contribution[] = [
   patch('REA', 'morluto/rea', 27021, null, 'ui',
     'Made Escape clear a contributor search while preserving focus and text during composition. In WebKit the test page went from zero matches back to all 644 contributors.',
     '按 Esc 清空贡献者搜索并保留焦点，输入法组字时保留已输入内容。WebKit 测试页从 0 条匹配恢复显示全部 644 位贡献者。'),
+  patch('Orca', 'stablyai/orca', 102036, 102030, 'data',
+    'Fixed CSV sorting for Danish prices. The viewer now places 75,00 kr. before 1.250,50 kr. The new regression test failed before the patch, then all 13 tests passed.',
+    '修复 CSV 查看器把丹麦克朗金额当文本排序的问题。现在 75,00 kr. 排在 1.250,50 kr. 前面。新增回归用例在原版失败，修复后 13 项测试全部通过。', {
+      commit: 'https://github.com/stablyai/orca/commit/6e949022a476edb212372deed2ff0514e56023b8',
+      automatedReview: 'https://github.com/stablyai/orca/pull/102036#discussion_r5118047829',
+    }),
+  patch('Orca', 'stablyai/orca', 102061, 102056, 'ui',
+    'Made istanbul find skills described with “İstanbul”. Five previously missed searches now work. A review follow-up made one query find all three equivalent spellings with multiple accents.',
+    '让 istanbul 搜到含「İstanbul」的技能。修复 5 种漏搜情形后，根据评审意见补测带多重音标的输入，3 种等价写法都能命中。'),
   patch('Orca', 'stablyai/orca', 93592, 86002, 'tools',
     'Let busy hosts cap concurrent Git jobs across workspaces and reuse successful directory listings. Keep the existing defaults.',
     '允许同一主机上的多个工作区共用 Git 并发上限，复用成功获取的目录列表，保留原有默认行为。'),
-  patch('Orca', 'stablyai/orca', 98997, 75777, 'tools',
+  patch('Orca', 'stablyai/orca', 98997, 102066, 'tools',
     'Aligned the Windows + menu with Ctrl+T. In an isolated ConPTY test, the menu and search both launched the saved PowerShell 7.',
-    '让 Windows「+」菜单与 Ctrl+T 使用同一终端。隔离的 ConPTY 测试确认，菜单和搜索都能启动已保存的 PowerShell 7。'),
+    '让 Windows「+」菜单与 Ctrl+T 使用同一终端。隔离的 ConPTY 测试确认，菜单和搜索都能启动已保存的 PowerShell 7。', 'open', 75777),
   patch('Apache ECharts', 'apache/echarts', 22125, 12594, 'ui',
     'Refresh the data view after chart updates while preserving unsaved edits. All five regression tests passed. Awaiting review.',
     '图表更新后刷新已打开的数据视图，保留用户尚未保存的输入。5 项回归测试通过，等待评审。'),

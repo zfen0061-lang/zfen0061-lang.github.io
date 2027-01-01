@@ -89,7 +89,7 @@ export function ContributionBrowser({lang}: {lang: Lang}) {
   const matches = (...terms: string[]) => terms.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const patches = contributions.filter(c =>
     (!category || category === 'prs' || category === c.category || category === c.state) &&
-    matches(c.project, c.repo, '#' + c.number, c.issue ? '#' + c.issue : '', ...c.change, ...states[c.state]));
+    matches(c.project, c.repo, '#' + c.number, c.issue ? '#' + c.issue : '', c.relatedIssue ? '#' + c.relatedIssue : '', ...c.change, ...states[c.state]));
   const releases = projects.filter(p => p.access === 'public' && (!category || category === 'projects') &&
     matches(p.repo, ...p.title, ...p.summary, ...p.stack));
   const notes = community.filter(n => (!category || category === 'community') &&
