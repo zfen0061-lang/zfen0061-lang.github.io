@@ -16,6 +16,7 @@ export const states = {
 type MergeEvidence = {
   commit: string;
   release?: { tag: string; url: string };
+  port?: { author: string; branch: string; url: string };
 } & ({ approval: string } | { feedback: string });
 type Stage = keyof typeof states;
 type PendingStage = Exclude<Stage, 'merged'>;
@@ -154,6 +155,7 @@ export const contributions: Contribution[] = [
     'Fixed date pickers sliding off screen in right-to-left layouts and a 5.25 px shift during the opening animation. All 154 focused tests passed.',
     '修复从右向左布局时日期选择器越界及展开动画中偏移 5.25 像素的问题。154 项针对性测试全部通过。', {
       commit: 'https://github.com/openng-org/optimus-ui/commit/f9484e689f3ed4ca510b26b9b1c9ea82f6761d2d',
+      port: { author: 'MeAkib', branch: 'next', url: 'https://github.com/openng-org/optimus-ui/pull/2698' },
       approval: 'https://github.com/openng-org/optimus-ui/pull/2664#pullrequestreview-6565902495',
     }),
   patch('Frictionless', 'frictionlessdata/frictionless-py', 1918, 1849, 'data',

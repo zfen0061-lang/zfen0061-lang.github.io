@@ -276,6 +276,12 @@ try {
     const credit = desktop.locator('.pr-evidence a[href*="/releases/tag/"]');
     assert.deepEqual(await credit.evaluateAll(links=>links.map(a=>a.href)),[m3eRelease]);
     assert.equal(await desktop.locator(creditedFix+' a[href="'+m3eRelease+'"]').count(),1);
+    const port = 'https://github.com/openng-org/optimus-ui/pull/2698';
+    const optimus = desktop.locator('.pr:has(.pr-main[href$="/openng-org/optimus-ui/pull/2664"])');
+    const portLink = optimus.locator('.pr-evidence a[href="'+port+'"]');
+    assert.equal(await portLink.count(),1);
+    assert.match(await portLink.innerText(),/MeAkib.*next/);
+    assert.equal(await desktop.locator('.pr-main[href="'+port+'"]').count(),0);
   }
   assert.equal(await desktop.locator('.project-card').getAttribute('data-slug'),'queueweave-llm');
   await desktop.locator('.language').click();

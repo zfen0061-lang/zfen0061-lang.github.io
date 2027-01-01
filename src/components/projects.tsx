@@ -77,6 +77,10 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
         {p.state === 'merged' ? <>
           <a href={p.evidence.commit}>{zh?'主分支提交':'Commit on main'}<ArrowUpRight aria-hidden="true"/></a>
           {p.evidence.release && <a href={p.evidence.release.url}>{p.evidence.release.tag} {zh?'发行说明':'release notes'}<ArrowUpRight aria-hidden="true"/></a>}
+            {p.evidence.port && <a href={p.evidence.port.url}>
+              {zh ? `${p.evidence.port.author} 移植到 ${p.evidence.port.branch}` : `${p.evidence.port.author}’s port to ${p.evidence.port.branch}`}
+              <ArrowUpRight aria-hidden="true"/>
+            </a>}
           {'approval' in p.evidence
             ? <a href={p.evidence.approval}>{zh?'批准记录':'Approval'}<ArrowUpRight aria-hidden="true"/></a>
             : <a href={p.evidence.feedback}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}
