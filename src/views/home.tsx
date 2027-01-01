@@ -18,7 +18,7 @@ export function Home({lang}: Localized) {
   const picks = contributions.filter((entry, index) =>
     contributions.findIndex(other => other.repo === entry.repo) === index
   ).slice(0,5);
-  const dialogFix = contributions.find(p => p.repo === 'matraic/m3e' && p.number === 222)!;
+  const dialogFix = mergedContributions.find(p => p.repo === 'matraic/m3e' && p.number === 222)!;
   const publicCount = projects.filter(p => p.access === 'public').length;
   const others = projects.filter(p => !featured.includes(p.slug));
   const read = projects.filter(p => p.access === 'private').length;
@@ -57,7 +57,7 @@ export function Home({lang}: Localized) {
         <p>{zh?'试着分一笔水电费。按整分结算，核对谁该转给谁。':'Split a utility bill to the cent and see who pays whom in this Chinese demo.'}</p>
       </a>
       <a href={pull(dialogFix)}>
-        <span className="eyebrow">M3E #222 · {zh?'已合并':'Merged'}<ArrowUpRight/></span>
+        <span className="eyebrow">M3E #222 · {dialogFix.evidence.release?.tag ?? (zh?'已合并':'Merged')}<ArrowUpRight/></span>
         <h2>{zh?'只用键盘，能读完弹窗吗？':'Can you read the dialog with just a keyboard?'}</h2>
         <p>{zh?'查看已合并的修复和两项回归用例，42 个弹窗场景全部通过。':'See the fix and two new regression tests. All 42 dialog scenarios passed.'}</p>
       </a>

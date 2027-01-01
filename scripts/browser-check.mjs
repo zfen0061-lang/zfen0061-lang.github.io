@@ -270,6 +270,13 @@ try {
   await desktop.getByRole('searchbox').fill('queue');
   await desktop.reload();
   await desktop.waitForFunction(()=>document.querySelectorAll('.project-card').length===1);
+  const m3eRelease = 'https://github.com/matraic/m3e/releases/tag/v2.18.0';
+  const creditedFix = '.pr:has(.pr-main[href$="/matraic/m3e/pull/222"])';
+  async function checkReleaseLinks() {
+    const credit = desktop.locator('.pr-evidence a[href*="/releases/tag/"]');
+    assert.deepEqual(await credit.evaluateAll(links=>links.map(a=>a.href)),[m3eRelease]);
+    assert.equal(await desktop.locator(creditedFix+' a[href="'+m3eRelease+'"]').count(),1);
+  }
   assert.equal(await desktop.locator('.project-card').getAttribute('data-slug'),'queueweave-llm');
   await desktop.locator('.language').click();
   await desktop.waitForURL(url=>url.pathname==='/zh/projects/'&&url.searchParams.get('q')==='queue');
@@ -277,6 +284,8 @@ try {
   for (const prefix of ['/','/zh/']) {
     await desktop.goto(base+prefix);
     assert.equal(await desktop.locator('#contributions a[href$="?category=merged#patches"]').count(),1);
+    await checkReleaseLinks();
+    assert.match(await desktop.locator('.demo-strip a[href$="/m3e/pull/222"]').innerText(),/v2\.18\.0/i);
     assert.deepEqual(await desktop.locator('#contributions .pr-main').evaluateAll(rows=>rows.map(row=>row.href.split('/').at(-1))),['2664','222','44','26551','93592']);
   }
   await desktop.goto(base+'/open-source/');
@@ -402,6 +411,9 @@ try {
   assert.equal(await desktop.locator('a[href$="csv-keycheck/tree/main/lab"]').count(),1);
   for (const prefix of ['/','/zh/']) {
     await desktop.goto(base+prefix+'open-source/');
+    await checkReleaseLinks();
+    const releaseCredit = desktop.locator('.merge-feature a[href="'+m3eRelease+'"]');
+    assert.match(await releaseCredit.innerText(),prefix==='/zh/' ? /首次贡献者/ : /first-time contributor/i);
     const proof = desktop.locator('.pr-evidence a[href="'+prefix+'engineering/#rea"]');
     assert.equal(await proof.count(),1);
     await proof.click();

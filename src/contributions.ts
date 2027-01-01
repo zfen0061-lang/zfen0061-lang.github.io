@@ -13,7 +13,10 @@ export const states = {
   draft: ['Draft', '草稿'],
 } satisfies Record<string, Words>;
 
-type MergeEvidence = { commit: string } & ({ approval: string } | { feedback: string });
+type MergeEvidence = {
+  commit: string;
+  release?: { tag: string; url: string };
+} & ({ approval: string } | { feedback: string });
 type Stage = keyof typeof states;
 type PendingStage = Exclude<Stage, 'merged'>;
 
@@ -72,6 +75,7 @@ export const contributions: Contribution[] = [
     'Restored keyboard scrolling in long dialogs with no focusable content. All 42 Chromium dialog tests passed.',
     '修复键盘用户无法滚动长弹窗正文的问题。Chromium 下 42 项弹窗测试全部通过。', {
       commit: 'https://github.com/matraic/m3e/commit/57753340d6376dea0452f96e9f01eb8eba4c79c9',
+      release: { tag: 'v2.18.0', url: 'https://github.com/matraic/m3e/releases/tag/v2.18.0' },
       feedback: 'https://github.com/matraic/m3e/pull/222#issuecomment-8195826935',
     }),
   patch('REA', 'morluto/rea', 26551, null, 'ui',

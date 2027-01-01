@@ -76,6 +76,7 @@ export function PRList({items, lang}: {items: Contribution[]; lang: Lang}) {
         {p.issue && <a href={'https://github.com/'+p.repo+'/issues/'+p.issue}>{zh?'原始问题':'Issue'} #{p.issue}<ArrowUpRight aria-hidden="true"/></a>}
         {p.state === 'merged' ? <>
           <a href={p.evidence.commit}>{zh?'主分支提交':'Commit on main'}<ArrowUpRight aria-hidden="true"/></a>
+          {p.evidence.release && <a href={p.evidence.release.url}>{p.evidence.release.tag} {zh?'发行说明':'release notes'}<ArrowUpRight aria-hidden="true"/></a>}
           {'approval' in p.evidence
             ? <a href={p.evidence.approval}>{zh?'批准记录':'Approval'}<ArrowUpRight aria-hidden="true"/></a>
             : <a href={p.evidence.feedback}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight aria-hidden="true"/></a>}

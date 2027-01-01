@@ -11,7 +11,8 @@ export function OpenSource({lang}: Localized) {
   const zh = lang === 'zh';
   const count = contributions.length;
   const ownCount = projects.filter(p => p.access === 'public').length;
-  const dialogFix = mergedContributions.find(c=>c.repo==='matraic/m3e')!;
+  const dialogFix = mergedContributions.find(c=>c.repo==='matraic/m3e' && c.number===222)!;
+  const release = dialogFix.evidence.release;
   return <>
     <Intro label={zh?'作品与协作':'Projects and collaboration'} title={zh?'开源贡献':'Open source'}>
       <p>{zh
@@ -41,10 +42,11 @@ export function OpenSource({lang}: Localized) {
     <section className="merge-feature">
       <div className="merge-copy">
         <span className="pr-status merged"><GitMerge/> {zh?'已合并至主分支':'Merged upstream'}</span>
-        <h2>{zh?'键盘可以到达按钮，却读不到正文。':'The footer was reachable. The message wasn’t.'}</h2>
+        <h2>{zh?'让键盘用户读完长弹窗':'Scrolling a long dialog by keyboard'}</h2>
         <p>{zh?'M3E 的长弹窗中，键盘焦点会跳过滚动正文，直接落在底部按钮上。补丁只在正文溢出且内部没有其他可聚焦元素时加入一个 Tab 停靠点。两个新增场景在原版中失败，修复后 Chromium 下的 42 个弹窗场景全部通过。':'In a long M3E dialog, focus jumped straight to a footer button. The fix adds a tab stop only when the message overflows and has no tabbable child. Both new scenarios failed on the original build. All 42 Chromium dialog scenarios passed with the patch.'}</p>
         <div className="links">
           <a href={pull(dialogFix)}>M3E #222<ArrowUpRight/></a>
+          {release && <a href={release.url}>{release.tag} · {zh?'首次贡献者署名':'First-time contributor credit'}<ArrowUpRight/></a>}
           <a href={dialogFix.evidence.commit}>{zh?'上游提交':'Commit on main'}<ArrowUpRight/></a>
           <a href={pull(dialogFix)+'#issuecomment-8195826935'}>{zh?'维护者反馈':'Maintainer feedback'}<ArrowUpRight/></a>
         </div>
